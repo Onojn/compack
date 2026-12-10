@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>compack · iso</title>
+<meta name="claude:search" content="compack 아이소메트릭 실험판. compack은 점점 작아지는 집에서 가구를 옮기고 합쳐 생활을 지키는 공간 퍼즐 시리어스 게임입니다. 플레이어는 위에서 내려다본 방에서 귀여운 사각형 캐릭터로 가구를 들어 배치하고, 매주 생기는 이벤트에 맞춰 공간을 만듭니다. 크림색 바닥과 선명한 단색 가구 블록의 모던한 스타일로, 창고 정리 퍼즐 게임과 비슷한 느낌입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE: cool data-poster · IDEA: a floor plan printed as an isometric data field (compack = compression)
+   PICTURE: blue tiles carrying glyphs, dot fields, ellipse trails · COLOUR: grey ground, one blue, one orange
+   TYPE: Space Mono + Pretendard · LAYOUT: thin blue frames pinned to corners */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--b:#000;--o:#000;--k:#000;--l:#000;--c:#000;--m:"Space Mono",Pretendard,monospace}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--k);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block}
+button{font-family:inherit;cursor:default;border:none}
+.hidden{display:none!important}
+#hud,#modal,#title,#trans,#ctx,canvas{pointer-events:none}
+.lbl{font-family:var(--m);font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--o)}
+#hud>div{position:fixed}
+.pnl{background:var(--bg);border:2px solid var(--b)}
+#tl{top:20px;left:24px;width:210px;padding:12px 14px}
+#eff{font-family:var(--m);font-size:54px;font-weight:700;line-height:1;margin:4px 0 12px;letter-spacing:-.04em}
+#life .row{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:6px 0}
+#life .row .nm{width:50px;flex:none}
+#life .row .b{flex:1;height:8px;position:relative;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 4px,transparent 4px 7px)}
+#life .row .b i{position:absolute;left:0;top:0;bottom:0;transition:width .5s}
+#life .row .s{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--b);flex:none}
+#life .row .s.on{background:var(--b)}
+#life .row.low .nm{text-decoration:underline;text-underline-offset:3px}
+#life .row.low .b i{background:#000!important}
+#life .row.lost{color:#9aa;text-decoration:line-through}
+#life .row.lost .b{background:none}
+#lifeHint{font-size:10.5px;color:#777;margin-top:10px;line-height:1.5}
+#evcard{top:20px;right:24px;width:280px;padding:12px 14px;background:var(--b)!important;color:#fff!important}
+#evcard .lbl{color:#fff}
+#evcard .chip{background:#fff;color:#000}
+.chip{display:inline-block;font-family:var(--m);font-size:10.5px;font-weight:700;padding:1px 7px;margin:4px 0 6px;background:var(--o);color:#fff}
+#evtitle{font-size:18px;font-weight:800;margin:2px 0 10px;line-height:1.3}
+#evreq{list-style:none;font-size:12.5px;font-weight:600}
+#evreq li{margin:5px 0;display:flex;gap:8px;align-items:center}
+#evreq li b{width:12px;height:12px;flex:none;border:1.5px solid #fff}
+#evreq li.ok b{background:#fff}
+#evreq li.no{opacity:.7}
+#bl{left:24px;bottom:22px;display:flex;align-items:center;gap:10px;background:var(--bg);padding:2px 8px 2px 0}
+#bl svg circle,#bl svg path{stroke:var(--k)}#bl svg path{fill:var(--b)}#bl svg text{fill:var(--k)}
+#area{color:var(--b);font-family:var(--m);font-size:42px;font-weight:700;letter-spacing:-.04em}
+#area sup{font-size:.45em}
+#br{right:24px;bottom:22px;width:220px;background:var(--bg);padding:6px 0}
+#week{font-family:var(--m);font-size:12px;font-weight:700;margin-bottom:8px;color:var(--o)}
+.bar{height:8px;border:1.5px solid var(--b)}
+.bar i{display:block;height:100%;background:var(--b);transition:width .5s}
+#bottom{left:50%;bottom:10px;transform:translateX(-50%);background:var(--bg);padding:6px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;max-width:calc(100vw - 540px);min-width:320px}
+#trayhead{font-size:11.5px;font-weight:700}
+#trayhead b{font-family:var(--m);color:var(--o)}
+#trayhead b.over{background:var(--o);color:#fff;padding:0 4px}
+#tray{display:none!important}
+#keyhint{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:center}
+#keyhint span{font-size:11px;font-weight:600;display:flex;gap:5px;align-items:center}
+#keyhint b{font-family:var(--m);background:var(--b);color:#fff;padding:0 5px;font-size:10px;font-weight:700}
+.btn{background:transparent;color:var(--b);padding:10px 18px;font-size:13px;font-weight:700;border:2px solid var(--b);font-family:var(--m)}
+.btn.pri{background:var(--b);color:#fff}
+#ctx{position:fixed;display:flex;gap:2px;transform:translate(-50%,0);z-index:5}
+#ctx .c{background:var(--bg);color:var(--b);border:1.5px solid var(--b);font-size:11px;font-weight:700;padding:3px 7px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+#ctx .c.nm{background:var(--k);color:#fff;border-color:var(--k)}
+#ctx .c.on{background:var(--o);color:#fff;border-color:var(--o)}
+#ctx .c.bad{background:#fff;color:#000;border:1.5px dashed #000;text-decoration:line-through}
+#ctx .k{font-family:var(--m);font-size:9.5px;font-weight:700}
+#toast{left:50%;bottom:130px;transform:translateX(-50%);background:var(--k);color:#fff;font-weight:700;padding:8px 14px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+#modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10}
+#modal.dim{background:rgba(255,255,255,.75)}
+@keyframes pop{from{transform:translateY(10px);opacity:0}}
+.card,.panel,.end{background:var(--bg);color:var(--k);border:2px solid var(--b);animation:pop .25s ease-out}
+.card{width:min(390px,92vw);padding:24px;text-align:left}
+.card h3{font-family:var(--m);font-size:11px;font-weight:700;color:var(--o)}
+.card .sub{font-family:var(--m);font-size:11px;margin:2px 0 14px;font-weight:700;opacity:.75}
+.card .t{font-size:22px;font-weight:800;line-height:1.3}
+.card .d{font-size:13.5px;line-height:1.55;margin-top:6px}
+.card .img{height:120px;margin:16px 0;display:flex;align-items:center;justify-content:center}
+.card ul{list-style:none;font-size:12.5px;font-weight:700;margin:10px 0 16px;border-top:2px solid var(--b);padding-top:10px}
+.card ul li{margin:4px 0;padding-left:16px;position:relative}
+.card ul li:before{content:"";position:absolute;left:0;top:5px;width:8px;height:8px;border-radius:50%;background:var(--b)}
+.card .btn{width:100%;padding:12px}
+.gift{display:flex;gap:10px;align-items:center;font-size:12px;line-height:1.5;border:2px dashed var(--b);padding:10px 12px;margin:-4px 0 16px}
+.gift b{font-weight:800}
+.gsw{width:26px;height:26px;flex:none;border-radius:50%;background:#000!important}
+.res li.no{color:var(--o)}.res li.no:before{background:var(--o)}
+.chg{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:12.5px;font-weight:700;margin:12px 0 16px;border-top:2px solid var(--b);padding-top:10px}
+.chg .p{font-family:var(--m)}.chg .m{color:var(--o);font-family:var(--m)}
+.lostAlert{background:var(--o);color:#fff;font-size:13px;font-weight:700;padding:9px 12px;margin-bottom:12px}
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;background:rgba(255,255,255,.86);z-index:20;padding:0 max(7vw,24px)}
+#title .in{width:min(560px,88vw)}
+.kicker{font-family:var(--m);font-size:11px;font-weight:700;color:var(--o);margin-bottom:14px;letter-spacing:.04em}
+.logo{color:var(--b);font-family:var(--m);font-size:clamp(56px,8.5vw,104px);font-weight:700;line-height:1;letter-spacing:-.06em;margin-bottom:16px}
+.tag{font-size:clamp(16px,1.8vw,20px);line-height:1.55;margin-bottom:30px;font-weight:700}
+#title .tb{display:inline-block;width:150px;margin:0 8px 8px 0}
+#title p{font-size:13px;line-height:1.75;margin-top:24px;max-width:460px;font-weight:500;color:#555}
+#title .keys{font-size:11px;margin-top:14px;line-height:1.9;color:var(--o);font-weight:600}
+#trans{position:fixed;inset:0;background:var(--bg);z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:var(--k)}
+#trans .spot{width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#000 0 1.5px,transparent 2px) 0 0/16px 16px;position:relative;overflow:hidden}
+#trans .spot .r{position:absolute;left:50%;top:50%;background:repeating-linear-gradient(90deg,#000 0 10px,#fff 10px 14px);transform:translate(-50%,-50%) rotate(45deg) scaleY(.58);transition:width 2.2s cubic-bezier(.6,0,.3,1),height 2.2s cubic-bezier(.6,0,.3,1)}
+#trans .spot .dot{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--k);left:50%;top:50%;transform:translate(-50%,-50%);animation:bob .6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-90%)}}
+#trans .txt{text-align:center;max-width:480px;padding:0 20px}
+#trans .m{font-family:var(--m);font-size:11px;color:var(--o);margin-bottom:12px;font-weight:700}
+#trans .q{font-size:16px;line-height:1.7;white-space:pre-line;font-weight:700}
+#trans .a{font-family:var(--m);font-size:40px;font-weight:700;margin-top:12px;letter-spacing:-.04em}
+#trans .s{font-size:11px;color:var(--o);margin-top:16px;font-weight:600}
+.panel{width:min(580px,94vw);padding:22px;max-height:86vh;overflow:auto}
+.panel h3{font-size:19px;font-weight:800;margin-bottom:4px}
+.panel .sub{font-size:12px;margin-bottom:14px;line-height:1.5;opacity:.8}
+.rec{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1.5px solid rgba(0,0,0,.25);opacity:.45}
+.rec.ok{opacity:1}
+.rec .sl{width:56px;height:36px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;text-align:center;line-height:1.1;flex:none;color:#fff!important}
+.rec .sl.miss{background:transparent!important;border:1.5px dashed var(--b);color:var(--b)!important}
+.rec .sl.out{outline:2px solid var(--k)}
+.rec .ar{font-family:var(--m);font-size:16px;font-weight:700}
+.rec .info{flex:1;font-size:11px;line-height:1.45}
+.rec .info b{font-family:var(--m);font-size:10px;background:var(--o);color:#fff;padding:1px 6px;margin-right:4px}
+.panel .close{margin-top:10px;width:100%}
+.panel .box{width:92px;height:48px;background:var(--b);color:#fff;font-size:11.5px;font-weight:800}
+.end{width:min(580px,94vw);padding:30px 30px 24px;max-height:92vh;overflow:auto}
+.end .k{font-family:var(--m);font-size:11px;color:var(--o);font-weight:700}
+.end .q{font-size:15px;margin-top:18px;font-weight:700}
+.end .big{font-size:64px;font-weight:900;margin:6px 0;color:var(--o)!important;letter-spacing:-.03em}
+.end .line{font-size:12.5px;line-height:1.65}
+.end h4{font-family:var(--m);font-size:11px;font-weight:700;margin:22px 0 10px;border-top:2px solid var(--b);padding-top:10px;color:var(--o)}
+.end .tl div{font-size:13px;font-weight:700;margin:5px 0;display:flex;gap:10px;align-items:center}
+.end .tl span{width:110px;flex:none;font-family:var(--m);font-size:11px}
+.end .tl i{border-radius:50%!important}
+.end .kept{display:flex;flex-wrap:wrap;gap:4px}
+.end .kept span{font-size:12px;font-weight:700;padding:4px 9px;color:#fff!important}
+.end .kept span.x{background:transparent!important;color:#8a8!important;color:#bbb!important;border:1.5px dashed #bbb;text-decoration:line-through}
+.end .areas{display:flex;align-items:flex-end;gap:6px;height:96px}
+.end .areas div{background:var(--b);width:50px;display:flex;align-items:flex-end;justify-content:center;font-family:var(--m);font-size:10.5px;font-weight:700;color:#fff;padding-bottom:5px}
+.end .bt{display:flex;gap:8px;margin-top:24px}
+.end .bt .btn{flex:1;padding:12px}
+.end.wide{width:min(880px,96vw)}
+.end .ratio{font-family:var(--m);font-size:clamp(36px,5vw,56px);font-weight:700;letter-spacing:-.04em;margin:8px 0 2px}
+.end .q b{background:#000;color:#fff;padding:0 5px}
+#endcv{position:relative;inset:auto;display:block;width:100%;height:280px;margin:14px 0 10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.cmp h5{font-family:var(--m);font-size:11.5px;font-weight:700;margin-bottom:8px;border-top:2px solid #000;padding-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.tiles span{background:#000;color:#fff;font-weight:800;font-size:12px;padding:9px 2px;text-align:center}
+.tiles span.o{background:#fff;color:#000;box-shadow:inset 0 0 0 1.5px #000}
+.tiles span.x{background:#fff;color:#bbb;box-shadow:inset 0 0 0 1.5px #ccc;text-decoration:line-through}
+.cap{font-size:11.5px;font-weight:700;margin:12px 0 6px}
+.chips span{display:inline-block;background:#000;color:#fff;font-size:11.5px;font-weight:600;padding:3px 7px;margin:0 3px 3px 0}
+.chips span.o{background:#fff;color:#000;box-shadow:inset 0 0 0 1.5px #000}
+.chips i{font-size:11.5px;color:#888}
+@media (max-width:640px){.cmp{grid-template-columns:1fr}#endcv{height:200px}}
+.bonus{font-size:12.5px;font-weight:700;border:1.5px dashed #000;padding:8px 10px;margin:4px 0 0}
+.bonus.on{background:#000;color:#fff;border-style:solid}
+#evreq li.bonusli{border-top:1px dashed rgba(255,255,255,.5);padding-top:6px;margin-top:8px}
+#lifehud{display:none!important;position:fixed;top:18px;left:50%;transform:translateX(-50%);width:min(420px,40vw);background:var(--bg)}
+#lifehud .lh{display:flex;align-items:baseline;gap:10px}
+#lifehud .lh span{font-family:var(--m);font-size:12px;font-weight:700}
+#lifehud .lh b{font-family:var(--m);font-size:34px;font-weight:700;line-height:1;letter-spacing:-.04em}
+#lifehud .lh em{font-family:var(--m);font-style:normal;font-size:16px;font-weight:700}
+#lifehud .lbar{height:14px;border:2px solid #000;margin-top:4px;background:repeating-linear-gradient(90deg,transparent 0 9.5%,#000 9.5% 10%)}
+#lifehud .lbar i{display:block;height:100%;background:#000;transition:width .6s}
+#lifehud.low .lh b{text-decoration:underline}
+.lifeR{display:flex;align-items:baseline;gap:10px;margin:10px 0 4px}
+.lifeR span{font-family:var(--m);font-size:12px;font-weight:700}
+.lifeR b{font-family:var(--m);font-size:26px;font-weight:700;letter-spacing:-.03em}
+.lifeR.big b{font-size:34px}
+.lifeR em{font-family:var(--m);font-style:normal;font-size:18px;font-weight:700}
+.lbarR{position:relative;height:12px;border:2px solid #000;margin-bottom:12px}
+.lbarR i{position:absolute;left:0;top:0;bottom:0;background:#000}
+.lbarR u.m{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#000 0 2px,#fff 2px 5px)}
+#evreq li small{display:block;font-size:10.5px;opacity:.75;font-weight:500}
+@media (max-width:1099px){#lifehud{width:min(360px,80vw)}#lifehud .lh b{font-size:24px}}
+#kept{display:flex;align-items:baseline;gap:2px;margin:2px 0 4px}
+#kept b{font-family:var(--m);font-size:60px;font-weight:700;line-height:1;letter-spacing:-.05em}
+#kept span{font-family:var(--m);font-size:24px;font-weight:700}
+.goal{font-size:11px;font-weight:700;margin-bottom:12px;line-height:1.4}
+.effline{margin-top:12px;padding-top:8px;border-top:1.5px solid #000;font-family:var(--m);font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+.effline b{font-size:20px}
+#eff{font-size:20px!important;margin:0!important;line-height:1}
+#timer{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-family:var(--m);font-weight:700}
+#timer #tsec{font-size:20px;min-width:52px}
+#timer .tb{flex:1;height:6px;border:1.5px solid #fff}
+#timer .tb i{display:block;height:100%;background:#fff;transition:width .2s linear}
+#timer.hurry #tsec{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.ktiles{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:6px 0 14px}
+.ktiles span{background:#000;color:#fff;font-size:11px;font-weight:700;padding:5px 2px;text-align:center}
+.ktiles span.x{background:#fff;color:#aaa;box-shadow:inset 0 0 0 1.5px #ccc;text-decoration:line-through}
+#scene{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+#scene .cap{position:absolute;left:50%;bottom:22%;transform:translate(-50%,0);background:#000;color:#fff;font-family:var(--m);font-size:clamp(16px,2vw,22px);font-weight:700;padding:10px 18px;opacity:0;white-space:nowrap}
+#scene .cap.inv{background:#ffff00!important;color:#000!important}
+#scene .guest{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%}
+#scene .bag{position:absolute;left:0;top:0;width:24px;height:18px}
+#scene .bell{position:absolute;font-size:26px;font-weight:700;opacity:0}
+#scene .flake{position:absolute;width:7px;height:7px;border-radius:50%;background:#000}
+#scene .leaf{position:absolute;width:10px;height:10px;background:#000}
+#scene .mail{position:absolute;left:50%;top:38%;width:160px;margin-left:-80px}
+#scene .mail svg{width:160px;display:block}
+#scene .mail b{position:absolute;right:-14px;top:-14px;width:32px;height:32px;border-radius:50%;background:#ff0000;color:#fff;font-family:var(--m);display:flex;align-items:center;justify-content:center}
+#scene .ring{position:absolute;left:50%;top:45%;width:140px;height:140px;border-radius:50%;opacity:0}
+#scene .parcel{position:absolute;top:0;width:34px;height:34px;background:#000}
+#scene .pixgrid{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(8,22px);gap:4px}
+#scene .pixgrid i{width:22px;height:22px;background:#000;opacity:0}
+#scene .dark{position:absolute;inset:0;background:#000;opacity:0}
+#scene .beam{position:absolute;left:12%;top:30%;width:76%;height:40%;background:#fff;clip-path:polygon(0 45%,100% 0,100% 100%,0 55%);opacity:0}
+.keptlist div{display:grid;grid-template-columns:64px 1fr 56px;gap:4px 10px;align-items:center;margin:5px 0;font-size:12.5px}
+.keptlist b{font-weight:800}
+.keptlist .wk{height:8px;border:1.5px solid #000;position:relative}
+.keptlist .wk i{position:absolute;left:0;top:0;bottom:0;background:#000}
+.keptlist em{font-style:normal;font-family:var(--m);font-size:11px;font-weight:700;text-align:right}
+.keptlist small{grid-column:2/4;font-size:11px;opacity:.7;margin-top:-2px}
+.keptlist div.x{opacity:.45}.keptlist div.x b{text-decoration:line-through}
+#help .panel ul{list-style:none;font-size:12.5px;line-height:2}
+#help .panel ul b{display:inline-block;min-width:130px;font-weight:800}
+button.sel{background:#000!important;color:#fff!important;outline:2px solid #000;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:1099px){
+  #tl{top:10px;left:12px;width:auto;padding:8px 12px;display:flex;gap:14px;align-items:center}
+  #tl>.lbl,#lifeHint{display:none}
+  #eff{font-size:36px;margin:0}
+  #life{display:grid;grid-template-columns:repeat(4,auto);gap:3px 12px}
+  #life .row{margin:0;font-size:11px;gap:5px}#life .row .nm{width:auto}#life .row .b{width:34px;flex:none;height:6px}
+  #evcard{top:10px;right:12px;width:min(300px,calc(100vw - 480px));min-width:200px;padding:9px 12px}
+  #evcard>.lbl{display:none}#evtitle{font-size:15px;margin:0 0 4px}#evreq{font-size:11.5px}#evreq li{margin:3px 0}
+  #bottom{max-width:96vw;min-width:0;bottom:8px;gap:5px}
+  #keyhint span{font-size:10px}#trayhead{font-size:10.5px}
+  #br,#bl{display:none!important}
+}
+@media (max-width:700px){#evcard{left:12px;right:12px;width:auto;top:86px}#tl{right:12px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="tl" class="pnl">
+    <div class="lbl">담은 생활</div>
+    <div id="kept"><b id="keptN">8</b><span>/8</span></div>
+    <div class="goal">좁아지는 집에 최대한 많은 생활을 담으세요</div>
+    <div id="life"></div>
+    <div id="lifeHint">● 지금 배치로 담긴 생활 · 담지 못한 생활은 매주 줄어듭니다</div>
+    <div class="effline">공간 효율 <b id="eff">0</b></div>
+  </div>
+  <div id="evcard" class="pnl"><div class="lbl" style="margin-bottom:6px">Today's Event</div><div id="timer"><span id="tsec">1:30</span><span class="tb"><i id="tbar"></i></span></div><span class="chip" id="evchip"></span><div id="evtitle"></div><ul id="evreq"></ul></div>
+  <div id="bl">
+    <svg width="34" height="40" viewBox="0 0 34 40"><text x="17" y="8" fill="#aaa" font-size="8" text-anchor="middle" font-family="sans-serif">N</text><circle cx="17" cy="25" r="13" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M17 13 L23 33 L17 29 L11 33 Z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg>
+    <div id="area">50㎡</div>
+  </div>
+  <div id="br"><div id="week">January week 1</div><div class="bar"><i id="wbar"></i></div></div>
+  <div id="bottom">
+    <div id="trayhead">현관 앞 상자 <b id="traycount">0</b> · 주말에는 <span id="limn">6</span>개까지만 둘 수 있어요 · 입구에서 ←로 나가 확인</div>
+    <div id="tray"></div>
+    <div id="keyhint"><span><b>←↑↓→</b>이동</span><span><b>Space</b>들기·놓기</span><span><b>R</b>회전</span><span><b>F</b>접기</span><span><b>⌫</b>버리기</span><span><b>입구 밖</b>상자 · 효율화 작업대</span><span><b>C</b>조합표</span><span><b>Enter</b>다음 주</span><span><b>H</b>도움말</span><span><b>Esc</b>메뉴 · 다시 시작</span></div>
+  </div>
+  <div id="toast"></div>
+  
+</div>
+<div id="ctx" class="hidden"></div>
+
+<div id="modal" class="hidden"></div>
+<div id="scene" class="hidden"></div>
+<div id="trans" class="hidden"></div>
+
+<div id="title">
+  <div class="in">
+    <div class="kicker">1인 가구 시뮬레이션</div><div class="logo">compack</div><div class="tag" style="margin-bottom:8px"></div>
+    <button class="btn pri tb" id="playBtn">Play</button>
+    <button class="btn tb" id="quitBtn">Quit</button>
+    <div class="keys">←↑↓→ 이동 · Space 들기/놓기 · Enter 다음 주</div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+
+/* ---------- data ---------- */
+const CATS=[['sleep','수면'],['meal','식사'],['work','일·공부'],['social','관계'],['exercise','운동'],['hobby','취미'],['rest','휴식'],['storage','수납']];
+const CATN=Object.fromEntries(CATS);
+const CATCOL={sleep:'#000',meal:'#000',work:'#000',social:'#000',exercise:'#000',hobby:'#000',rest:'#000',storage:'#000'};
+const CATTX=k=>'#d3d3d3';
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=x=>Math.max(0,Math.min(255,Math.round(a<0?x*(1+a):x+(255-x)*a)));return `rgb(${f(r)},${f(g)},${f(b)})`}
+// sizes in cells (1 cell = 0.5m x 0.5m = 0.25㎡)
+const DEFS={
+  pc:{n:'게임용 데스크탑',w:2,h:1,f:{hobby:1,work:1}},
+  bed:{n:'침대',w:4,h:2,f:{sleep:1,seat:1}},
+  sofa:{n:'소파',w:4,h:2,f:{seat:2,rest:1}},
+  table:{n:'식탁',w:3,h:2,f:{eat:1}},
+  desk:{n:'책상',w:3,h:1,f:{work:1}},
+  chair:{n:'의자',w:1,h:1,f:{seat:1}},
+  wardrobe:{n:'옷장',w:3,h:1,f:{storage:2}},
+  treadmill:{n:'운동기구',w:4,h:2,f:{exercise:1}},
+  shelf:{n:'책장',w:2,h:1,f:{hobby:1}},
+  hanger:{n:'행거',w:2,h:1,f:{storage:2}},
+  sofabed:{n:'소파베드',w:4,h:2,f:{sleep:1,seat:2,rest:1}},
+  storagebed:{n:'수납침대',w:4,h:2,f:{sleep:1,seat:1,storage:1}},
+  mattress:{n:'접이식 매트리스',w:4,h:2,fold:[2,1],f:{sleep:1,seat:1}},
+  foldtable:{n:'접이식 테이블',w:2,h:1,fold:[1,1],f:{eat:1,work:1}},
+  yogamat:{n:'요가매트',w:4,h:2,fold:[1,1],f:{exercise:1}},
+  beanbag:{n:'빈백',w:2,h:2,f:{seat:1,rest:1}},
+  storagebox:{n:'수납박스',w:2,h:1,f:{storage:1}},
+  officechair:{n:'사무용 의자',w:1,h:1,f:{seat:1}},
+  bike:{n:'실내자전거',w:2,h:2,f:{exercise:1}},
+  cart:{n:'수납 카트',w:1,h:1,f:{storage:1}},
+  massage:{n:'안마의자',w:2,h:2,f:{seat:1,rest:1}},
+  books:{n:'책더미',w:1,h:1,f:{hobby:1}},
+  plant:{n:'화분',w:1,h:1,f:{rest:1}},
+  easel:{n:'이젤',w:1,h:2,f:{hobby:1}},
+  projector:{n:'빔프로젝터',w:1,h:1,f:{rest:1}},
+  roller:{n:'폼롤러',w:2,h:1,f:{exercise:1}},
+  cushion:{n:'방석',w:1,h:1,f:{seat:1}},
+  tree:{n:'작은 트리',w:1,h:1,f:{}},
+  wallshelf:{n:'벽선반',w:1,h:1,f:{hobby:1}},
+};
+const FN={sleep:'잠',seat:'좌석',eat:'식사',work:'작업',storage:'수납',exercise:'운동',hobby:'취미',rest:'휴식'};
+const RECIPES=[
+  {in:['wardrobe','wardrobe'],out:'hanger',tag:'축소',d:'옷장 두 개를 행거 하나로 바꿉니다. 수납은 4에서 2로 줄지만 차지하는 면적은 6칸에서 2칸이 됩니다.'},
+  {in:['bed','sofa'],out:'sofabed',tag:'겸용',d:'낮에는 소파로, 밤에는 침대로 씁니다.'},
+  {in:['bed','wardrobe'],out:'storagebed',tag:'겸용',d:'침대 밑을 수납으로 씁니다.'},
+  {in:['bed'],out:'mattress',tag:'축소',d:'접어 두면 2칸만 차지합니다. 펼칠 자리만 있으면 잘 수 있습니다.'},
+  {in:['table','desk'],out:'foldtable',tag:'겸용',d:'밥도 먹고 일도 하는 작은 테이블입니다. 이벤트 때는 펼쳐 두어야 합니다.'},
+  {in:['treadmill'],out:'yogamat',tag:'축소',d:'말아 두면 1칸만 차지합니다.'},
+  {in:['sofa'],out:'beanbag',tag:'축소',d:'2인용 소파 대신 1인용 빈백을 씁니다.'},
+  {in:['shelf'],out:'wallshelf',tag:'축소',d:'책 대부분을 정리하고 작은 선반만 남깁니다.'},
+];
+const STAGES=[
+  {month:'January',W:16,H:13,cut:[[12,0,4,2]],kitchen:[0,0,4,1],ent:[0,12],weeks:[1,2,3,4],margin:3.5},
+  {month:'March',W:12,H:10,cut:[],kitchen:[0,0,3,1],ent:[0,9],weeks:[1,2,3],margin:2.5,
+   move:'계약이 끝났습니다.\n오른 월세 때문에, 같은 돈으로는 더 작은 집밖에 구할 수 없었습니다.'},
+  {month:'June',W:9,H:8,cut:[],kitchen:[0,0,2,1],ent:[0,7],weeks:[1,2,3],margin:2,
+   move:'관리비와 공과금이 또 올랐습니다.\n다시 더 작은 방으로 옮깁니다.'},
+  {month:'September',W:8,H:5,cut:[],kitchen:[0,0,2,1],ent:[0,4],weeks:[1,2,3],margin:1.5,
+   move:'보증금을 마련하지 못했습니다.\n원룸 대신 고시원형 방으로 옮길 수밖에 없었습니다.'},
+  {month:'December',W:5,H:4,cut:[],kitchen:[0,0,1,1],ent:[0,3],weeks:[3,4],margin:1,
+   move:'겨울이 왔습니다.\n남은 선택지는 5㎡짜리 방 하나뿐이었습니다.'},
+];
+const R={
+  seat:n=>({k:'seat',n}),eat:{k:'eat'},work:{k:'work'},storage:n=>({k:'storage',n}),ex:{k:'ex'},kitchen:{k:'kitchen'},
+  sleep:{k:'sleep'},hobby:{k:'hobby'},rest:{k:'rest'},clear:(w,h,l)=>({k:'clear',w,h,l}),
+  seatOr:(n,l)=>({k:'seatOr',n,w:2,h:2,l}),item:(t,l)=>({k:'item',t,l}),near:(t,w,h,l)=>({k:'near',t,w,h,l}),
+};
+// which life a piece of furniture stands for — throwing its box away means giving that life up
+const CATOF={bed:'sleep',mattress:'sleep',storagebed:'sleep',sofabed:'sleep',sofa:'rest',beanbag:'rest',massage:'rest',projector:'rest',
+  table:'meal',foldtable:'meal',cart:'meal',desk:'work',officechair:'work',books:'work',chair:'social',cushion:'social',tree:'social',
+  wardrobe:'storage',hanger:'storage',storagebox:'storage',treadmill:'exercise',yogamat:'exercise',bike:'exercise',roller:'exercise',
+  shelf:'hobby',wallshelf:'hobby',plant:'hobby',pc:'hobby',easel:'hobby'};
+const EVENTS=[
+  [{cat:'social',t:'집에 친구가 놀러옵니다!',anim:{k:'friends',n:3,c:'띵동 — 친구들이 왔어요',col:'#ff00ff'},d:'오랜만에 친구를 초대했어요. 함께 앉아 밥 먹을 자리가 필요합니다.',req:[R.seatOr(3,'모여 앉을'),R.eat]},
+   {cat:'storage',t:'날이 추워졌습니다!',anim:{k:'snow',c:'첫눈이 내립니다',col:'#00e5ff',cap:'#0000ff'},gift:'storagebox',gm:'겨울옷을 담을 수납박스를 샀습니다.',d:'두꺼운 겨울옷을 꺼내야 합니다.',req:[R.storage(3)]},
+   {cat:'work',t:'재택근무가 시작됐습니다',anim:{k:'mail',c:'[회사] 다음 주부터 재택근무 안내',col:'#0000ff',col2:'#00e5ff'},gift:'officechair',gm:'회사에서 사무용 의자를 보내 줬습니다.',d:'이번 주에는 집에서 일해야 합니다.',req:[R.work,R.clear(2,2,'자료를 펼칠')]},
+   {cat:'exercise',t:'새해 결심: 홈트레이닝',anim:{k:'pulse',c:'새해 목표: 매일 30분 운동',col:'#00ff00',cap:'#006400'},gift:'bike',gm:'의욕이 넘쳐 실내자전거를 샀습니다.',d:'매일 30분씩 운동하기로 했습니다.',req:[R.ex,R.clear(3,2,'스트레칭할')]}],
+  [{cat:'meal',t:'집밥을 해 먹기로 했습니다',anim:{k:'drop',c:'장 본 것들이 도착했어요',col:'#ff7700'},gift:'cart',gm:'양념과 식재료를 둘 수납 카트를 들였습니다.',d:'배달비가 부담돼서 직접 요리합니다.',req:[R.kitchen,R.eat,R.clear(2,2,'장 본 걸 펼칠')]},
+   {cat:'social',t:'부모님이 하룻밤 묵고 가십니다',anim:{k:'friends',n:2,bag:1,c:'부모님이 오셨어요',col:'#ff7700'},gift:'massage',gm:'부모님이 쓰시던 안마의자를 두고 가셨습니다.',d:'이부자리를 펼 바닥과 내가 잘 자리가 둘 다 필요합니다.',req:[R.clear(4,2,'이부자리를 펼'),R.sleep]},
+   {cat:'work',t:'시험 기간입니다',anim:{k:'mail',c:'[시험 안내] 다음 주 시험 일정',col:'#0000ff',col2:'#00e5ff'},gift:'books',gm:'수험서가 한 무더기 생겼습니다.',d:'일주일 동안 집에서 공부해야 합니다.',req:[R.work,R.clear(2,2,'자료를 펼칠')]}],
+  [{cat:'social',t:'생일 파티를 엽니다',anim:{k:'friends',n:3,c:'생일 축하해!',col:'#ff00ff',cap:'#ffff00'},gift:'plant',gm:'친구들이 생일 선물로 화분을 줬습니다.',d:'친구 세 명이 케이크를 들고 옵니다.',req:[R.seatOr(4,'모여 앉을'),R.eat]},
+   {cat:'hobby',t:'새 취미: 게임',anim:{k:'pixels',c:'다운로드 완료 — 새 게임',col:'#9900ff'},gift:'pc',gm:'중고로 게임용 데스크탑을 들였습니다.',d:'퇴근하고 게임을 하기로 했습니다. 컴퓨터와 앉을 자리가 필요합니다.',req:[R.item('pc','게임용 데스크탑'),R.seat(1)]},
+   {cat:'rest',t:'주말 영화의 밤',anim:{k:'beam',c:'영화의 밤',col:'#ffff00'},gift:'projector',gm:'중고로 빔프로젝터를 샀습니다.',d:'빔프로젝터를 켜고, 화면이 비칠 앞쪽을 비워야 합니다.',req:[R.item('projector','빔프로젝터'),R.near('projector',4,2,'프로젝터 앞')]}],
+  [{cat:'storage',t:'환절기 옷 정리',anim:{k:'leaves',c:'계절이 바뀝니다',col:'#ff7700',col2:'#ff0000'},gift:'storagebox',gm:'압축팩을 담을 수납박스가 하나 더 생겼습니다.',d:'여름옷과 겨울옷을 함께 보관해야 합니다.',req:[R.storage(3)]},
+   {cat:'exercise',t:'건강검진 결과: 운동 필요',anim:{k:'mail',c:'[병원] 건강검진 결과 안내',col:'#ff0000',col2:'#ff7700'},gift:'roller',gm:'병원에서 폼롤러를 권해 샀습니다.',d:'의사가 매일 스트레칭을 하라고 했습니다.',req:[R.ex,R.clear(3,2,'스트레칭할')]},
+   {cat:'social',t:'친구가 위로하러 옵니다',anim:{k:'friends',n:2,c:'친구들이 찾아왔어요',col:'#ff00ff'},gift:'cushion',gm:'친구가 방석을 선물로 주고 갔습니다.',d:'요즘 힘들어 보인다며 친구 둘이 찾아옵니다.',req:[R.seatOr(3,'모여 앉을'),R.eat]}],
+  [{cat:'work',t:'연말 마감 재택근무',anim:{k:'mail',c:'[회사] 연말 마감 일정',col:'#0000ff',col2:'#00e5ff'},d:'올해 마지막 마감입니다.',req:[R.work,R.clear(2,2,'자료를 펼칠')]},
+   {cat:'social',t:'크리스마스, 친구가 찾아옵니다',anim:{k:'friends',n:1,snow:1,c:'메리 크리스마스',col:'#ff0000',col2:'#006400',cap:'#006400'},gift:'tree',gm:'친구가 작은 트리를 가져왔습니다.',d:'작은 케이크를 사 왔습니다.',req:[R.seatOr(2,'모여 앉을'),R.eat]}],
+];
+const INITIAL=[['desk',5,0,0],['chair',6,1,0],['table',1,3,0],['chair',2,2,0],['chair',2,5,0],
+  ['wardrobe',15,2,1],['wardrobe',15,5,1],['bed',12,11,0],['sofa',5,11,0],['treadmill',8,5,0],['shelf',0,7,1]];
+const ICONS={
+  social:'<circle cx="24" cy="24" r="8"/><circle cx="42" cy="24" r="8"/><path d="M10 52c2-10 8-14 14-14s12 4 14 14M30 52c2-10 6-14 12-14s10 4 12 14"/>',
+  storage:'<path d="M14 12h36v42H14zM32 12v42M27 32h2M35 32h2"/><path d="M8 54h48"/>',
+  work:'<path d="M10 40h44M14 40v14M50 40v14M20 22h24v14H20zM28 40l2-4h4l2 4"/>',
+  exercise:'<path d="M12 32h40M16 24v16M20 20v24M44 20v24M48 24v16"/>',
+  meal:'<circle cx="32" cy="34" r="14"/><circle cx="32" cy="34" r="8"/><path d="M12 18v12M10 18v8a2 2 0 004 0v-8M52 18c-4 2-4 10 0 12v24"/>',
+  hobby:'<path d="M18 54l14-38 14 38M22 42h20M32 16V10"/><path d="M26 22h12v14H26z"/>',
+  rest:'<path d="M10 30h44v14H10zM14 30v-8a4 4 0 014-4h28a4 4 0 014 4v8M14 44v6M50 44v6"/>',
+  sleep:'<path d="M8 44h48M8 34v16M56 40v10M8 40h48M14 34h12v6H14z"/>',
+};
+
+/* ---------- state ---------- */
+let G=null,UID=1,state='title';
+let OCC=[],REACH=[],CE=null,CR=null,SUP={},EFF=0,clearCache={};
+let CS=30,CX=0,CY=0;const ANG=0;let moveCD=0,bounce=0;
+let decor=[];
+const keys={};
+let mouse={x:-1,y:-1,in:false,gx:0,gy:0};
+const LIMITS=[6,5,4,3,2];const lim=()=>LIMITS[G?G.stage:0];
+
+const ST=()=>STAGES[G.stage];
+const curEv=()=>EVENTS[G.stage][G.wi];
+function placeDot(cx,cy){G.dot.cx=cx;G.dot.cy=cy;G.dot.x=cx+.5;G.dot.y=cy+.5}
+function newItem(type){return {uid:UID++,type,x:0,y:0,rot:0,folded:false}}
+
+function newGame(){
+  G={stage:0,wi:0,items:[],tray:[],life:{},lost:{},lostOrder:[],discarded:[],crafted:[],slots:[],gifted:{},received:[],effHist:[],evLog:[],
+     dot:{x:0,y:0,cx:0,cy:0,dir:[1,0]},carry:null,scene:'room'};
+  CATS.forEach(([k])=>G.life[k]=100);
+  INITIAL.forEach(([t,x,y,r])=>{const it=newItem(t);it.x=x;it.y=y;it.rot=r;G.items.push(it)});
+  placeDot(ST().ent[0]+1,ST().ent[1]);
+  const dbg=+new URLSearchParams(location.search).get('stage');
+  if(dbg>0&&dbg<STAGES.length){G.stage=dbg;const its=G.items;G.items=[];its.forEach(addToTray);G.scene='yard';placeDot(OW-1,DOORY);G.dot.dir=[-1,0]}
+  genDecor();rebuild();
+}
+
+/* ---------- grid ---------- */
+function inRoom(x,y){const s=ST();if(x<0||y<0||x>=s.W||y>=s.H)return false;for(const c of s.cut)if(x>=c[0]&&x<c[0]+c[2]&&y>=c[1]&&y<c[1]+c[3])return false;return true}
+function isK(x,y){const k=ST().kitchen;return x>=k[0]&&x<k[0]+k[2]&&y>=k[1]&&y<k[1]+k[3]}
+function isE(x,y){const e=ST().ent;return x===e[0]&&y===e[1]}
+function dims(it,folded=it.folded,rot=it.rot){const d=DEFS[it.type];let w=d.w,h=d.h;if(folded&&d.fold){w=d.fold[0];h=d.fold[1]}return rot?[h,w]:[w,h]}
+function dotCells(){return new Set([G.dot.cx+','+G.dot.cy])}
+function canPlace(x,y,w,h,ignore,checkDot){
+  const dc=checkDot?dotCells():null;
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){
+    if(!inRoom(xx,yy)||isK(xx,yy)||isE(xx,yy))return false;
+    const o=OCC[yy][xx];if(o!==null&&o!==ignore)return false;
+    if(dc&&dc.has(xx+','+yy))return false;
+  }return true}
+function walk(x,y){return inRoom(x,y)&&!isK(x,y)&&OCC[y][x]===null}
+function rebuild(){
+  const s=ST();OCC=[...Array(s.H)].map(()=>Array(s.W).fill(null));
+  for(const it of G.items){const[w,h]=dims(it);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)OCC[it.y+dy][it.x+dx]=it.uid}
+  REACH=[...Array(s.H)].map(()=>Array(s.W).fill(false));
+  const q=[s.ent];REACH[s.ent[1]][s.ent[0]]=true;
+  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(walk(nx,ny)&&!REACH[ny][nx]){REACH[ny][nx]=true;q.push([nx,ny])}}}
+  clearCache={};
+  CE=caps('event');CR=caps('routine');SUP=support(CR);EFF=calcEff();
+  updateHUD();
+}
+function reach(x,y){return y>=0&&x>=0&&y<REACH.length&&x<REACH[0].length&&REACH[y][x]}
+function adjReach(x,y,w,h){
+  for(let xx=x;xx<x+w;xx++){if(reach(xx,y-1)||reach(xx,y+h))return true}
+  for(let yy=y;yy<y+h;yy++){if(reach(x-1,yy)||reach(x+w,yy))return true}
+  return false}
+function usable(it){const[w,h]=dims(it);return adjReach(it.x,it.y,w,h)}
+function unfoldSpot(it){
+  const d=DEFS[it.type];
+  for(const rot of[it.rot,it.rot?0:1]){const[w,h]=rot?[d.h,d.w]:[d.w,d.h];
+    for(let oy=0;oy<h;oy++)for(let ox=0;ox<w;ox++){const x=it.x-ox,y=it.y-oy;if(canPlace(x,y,w,h,it.uid,false))return{x,y,rot}}}
+  return null}
+function hasClear(w,h){
+  const key=w+'x'+h;if(key in clearCache)return clearCache[key];
+  const s=ST();let ok=false;
+  outer:for(const[a,b]of[[w,h],[h,w]])for(let y=0;y+b<=s.H;y++)for(let x=0;x+a<=s.W;x++){
+    let good=true;for(let yy=y;yy<y+b&&good;yy++)for(let xx=x;xx<x+a;xx++)if(!REACH[yy][xx]){good=false;break}
+    if(good){ok=true;break outer}}
+  return clearCache[key]=ok}
+function caps(mode){
+  const C={sleep:0,seat:0,eat:0,work:0,storage:0,exercise:0,hobby:0,rest:0,kitchen:false,clear:hasClear};
+  for(const it of G.items){
+    if(!usable(it))continue;
+    if(it.folded){if(mode==='event')continue;if(!unfoldSpot(it))continue}
+    const f=DEFS[it.type].f;for(const k in f)C[k]+=f[k];
+  }
+  const k=ST().kitchen;C.kitchen=adjReach(k[0],k[1],k[2],k[3]);
+  // empty floor you can reach also counts as seating: every 3 free cells (0.75㎡) = 1 floor seat, up to 4
+  let free=0;const st=ST();for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++)if(REACH[y][x]&&!isE(x,y))free++;
+  C.furnSeat=C.seat;C.floorSeat=Math.min(4,Math.floor(free/3));C.seat+=C.floorSeat;
+  return C}
+function support(C){return{sleep:C.sleep>0||C.clear(4,2),meal:C.eat>0&&C.kitchen&&C.seat>=1,work:C.work>0&&C.seat>=1,social:C.seat>=3,
+  exercise:C.exercise>0||C.clear(4,2),hobby:C.hobby>0,rest:C.rest>0,storage:C.storage>=2}}
+function calcEff(){
+  const s=ST();let floor=0,used=0;
+  for(let y=0;y<s.H;y++)for(let x=0;x<s.W;x++)if(inRoom(x,y)&&!isK(x,y))floor++;
+  for(const it of G.items)if(usable(it)){const[w,h]=dims(it);used+=w*h}
+  const n=CATS.filter(([k])=>SUP[k]).length;
+  return Math.round(n/8*70+Math.min(1,used/floor/0.55)*30)}
+
+/* ---------- decor ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let yardDecor=[];
+function makeDecor(W,H,m,x0,seed){
+  const r=rng(seed),out=[];let tries=0;
+  while(out.length<40&&tries<1500){tries++;
+    const w=3+r()*6,h=3+r()*5,x=x0-16+r()*(W+32),y=-13+r()*(H+26);
+    if(x<x0+W+m&&x+w>x0-m&&y<H+m&&y+h>-m)continue;
+    if(out.some(d=>x<d.x+d.w+.8&&x+w>d.x-.8&&y<d.y+d.h+.8&&y+h>d.y-.8))continue;
+    out.push({x,y,w,h,a:(r()-.5)*.16,inner:r()<.45})}
+  return out}
+function genDecor(){
+  const s=ST();
+  decor=makeDecor(s.W,s.H,s.margin,0,G.stage*97+13);
+  yardDecor=makeDecor(OW+4,OH,1.5,-.5,G.stage*53+7);
+}
+
+/* ---------- transforms ---------- */
+function layout(){
+  const dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+  cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+  measureHUD();computeScale();
+}
+/* fit the play area into the space the HUD actually leaves free */
+let HB={l:0,r:0,t:0,b:0};
+function measureHUD(){
+  const hud=$('#hud');if(hud.classList.contains('hidden')){HB={l:16,r:16,t:16,b:16};return}
+  const R=id=>$(id).getBoundingClientRect(),tl=R('#tl'),ev=R('#evcard'),bt=R('#bottom');
+  const W=innerWidth,H=innerHeight;
+  if(W>=1100){HB={l:tl.right+14,r:W-ev.left+14,t:14,b:H-bt.top+8}}
+  else{HB={l:10,r:10,t:Math.max(tl.bottom,ev.bottom)+10,b:H-bt.top+8}}
+}
+function computeScale(){
+  const availW=Math.max(200,innerWidth-HB.l-HB.r),availH=Math.max(160,innerHeight-HB.t-HB.b);
+  let SW=16,SH=13;
+  if(G){if(G.scene==='yard'){SW=OW+3.6;SH=OH}else{SW=ST().W;SH=ST().H}}
+  const span=SW+SH,fit=Math.min(availW/(span*.866+2),availH/(span*.5+2));
+  const base=Math.min(availW/(29*.866+2),availH/(29*.5+2));
+  CS=Math.max(12,Math.min(fit,base*1.7,110));
+  CX=HB.l+availW/2;CY=HB.t+availH/2;
+}
+setInterval(()=>{measureHUD()},300);
+function g2s(gx,gy){const[cx,cy]=sceneCenter(),x=(gx-cx)*CS,y=(gy-cy)*CS;return[CX+(x-y)*.866,CY+(x+y)*.5]}
+function s2g(sx,sy){const s=ST(),dx=sx-CX,dy=sy-CY,c=Math.cos(ANG),n=Math.sin(ANG);return[(dx*c+dy*n)/CS+s.W/2,(-dx*n+dy*c)/CS+s.H/2]}
+
+/* ---------- carry ---------- */
+function previewPos(){
+  const c=G.carry;if(!c)return null;const[w,h]=dims(c.item);
+    const cx=G.dot.cx,cy=G.dot.cy,[dx,dy]=G.dot.dir;let x,y;
+  if(dx===1){x=cx+1;y=cy-Math.floor((h-1)/2)}else if(dx===-1){x=cx-w;y=cy-Math.floor((h-1)/2)}
+  else if(dy===1){y=cy+1;x=cx-Math.floor((w-1)/2)}else{y=cy-h;x=cx-Math.floor((w-1)/2)}
+  return{x,y,w,h}}
+function previewValid(){const p=previewPos();return p&&canPlace(p.x,p.y,p.w,p.h,null,true)}
+function targetItem(){
+  if(G.scene==='yard')return null;
+  const cx=G.dot.cx,cy=G.dot.cy,[dx,dy]=G.dot.dir;
+  const order=[[dx,dy],[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+  for(const[ax,ay]of order){const x=cx+ax,y=cy+ay;if(inRoom(x,y)&&OCC[y][x]!==null)return G.items.find(i=>i.uid===OCC[y][x])}
+  return null}
+function pickUp(it,viaMouse){
+  G.items=G.items.filter(i=>i!==it);
+  G.carry={item:it,from:'room',origin:{x:it.x,y:it.y,rot:it.rot,folded:it.folded},mouse:!!viaMouse};rebuild()}
+function takeFromTray(uid){
+  if(state!=='play')return;
+  if(G.carry)storeCarry(true);
+  const it=G.tray.find(i=>i.uid===uid);if(!it)return;
+  G.tray=G.tray.filter(i=>i!==it);G.carry={item:it,from:'tray',mouse:true};renderTray();updateCtx()}
+function placeCarry(){
+  const p=previewPos();
+  if(!p||!canPlace(p.x,p.y,p.w,p.h,null,true)){toast('배치불가 · 다른 가구, 벽, 주방, 현관과 겹칩니다');return}
+  const it=G.carry.item;it.x=p.x;it.y=p.y;G.items.push(it);G.carry=null;rebuild();renderTray();
+  if(!usable(it))toast('놓았지만 다가갈 수 없는 위치라 쓸 수 없습니다');
+}
+function storeCarry(silent){if(!G.carry)return;addToTray(G.carry.item);G.carry=null;renderTray();updateHUD();if(!silent)toast('현관 앞 상자에 넣었습니다')}
+function cancelCarry(){
+  const c=G.carry;if(!c)return;
+  if(c.from==='room'){const o=c.origin,it=c.item;Object.assign(it,{rot:o.rot,folded:o.folded});const[w,h]=dims(it);
+    if(canPlace(o.x,o.y,w,h,null,true)){it.x=o.x;it.y=o.y;G.items.push(it);G.carry=null;rebuild();return}}
+  storeCarry(true)}
+function rotateCarry(){if(G.carry){G.carry.item.rot^=1}}
+const CONT={storagebox:2,wardrobe:2,storagebed:2};
+const SMALL=new Set(['hanger','books','wallshelf','cushion','roller','projector','tree','cart','yogamat','storagebox']);
+const canStore=(c,it)=>CONT[c.type]&&SMALL.has(it.type)&&c!==it&&(c.inside||[]).length<CONT[c.type];
+function storeInto(c){const it=G.carry.item;it.folded=false;c.inside=c.inside||[];c.inside.push(it);G.carry=null;rebuild();renderTray();
+  toast(`${DEFS[it.type].n}을(를) ${DEFS[c.type].n}에 넣었습니다 (${c.inside.length}/${CONT[c.type]}) · F로 꺼내기`)}
+function toggleFold(it){
+  if(!G.carry&&CONT[it.type]&&(it.inside||[]).length){const x=it.inside.pop();G.carry={item:x,from:'tray'};rebuild();toast(`${DEFS[it.type].n}에서 ${DEFS[x.type].n}을(를) 꺼냈습니다`);return}
+  const d=DEFS[it.type];if(!d.fold){toast(`${d.n}은(는) 접을 수 없습니다`);return}
+  if(G.carry&&G.carry.item===it){it.folded=!it.folded;return}
+  if(it.folded){const s=unfoldSpot(it);if(!s){toast('펼칠 공간이 없습니다');return}Object.assign(it,s,{folded:false})}
+  else it.folded=true;
+  rebuild()}
+
+/* ---------- yard (outside the door, where boxes are kept) ---------- */
+const OW=13,OH=9,DOORY=OH-2,STN=[4,0,4,1];
+function inYard(x,y){return x>=0&&y>=0&&x<OW&&y<OH}
+function isStn(x,y){return x>=STN[0]&&x<STN[0]+STN[2]&&y>=STN[1]&&y<STN[1]+STN[3]}
+const TRASH=[OW-1,OH-1];function isTrash(x,y){return x===TRASH[0]&&y===TRASH[1]}
+function isDoorCell(x,y){return x===OW-1&&y===DOORY}
+function boxAt(x,y){return G.tray.find(i=>i.bx===x&&i.by===y)}
+function yWalk(x,y){return inYard(x,y)&&!isStn(x,y)&&!boxAt(x,y)&&!isTrash(x,y)}
+function dropOK(x,y){return inYard(x,y)&&!isStn(x,y)&&!boxAt(x,y)&&!isTrash(x,y)&&!isDoorCell(x,y)&&!(G.scene==='yard'&&G.dot.cx===x&&G.dot.cy===y)}
+function freeSlot(){
+  for(let y=2;y<OH;y++)for(let x=0;x<OW-3;x++)if(dropOK(x,y))return[x,y];
+  for(let y=1;y<OH;y++)for(let x=0;x<OW;x++)if(dropOK(x,y))return[x,y];
+  return[0,1]}
+function addToTray(it){it.folded=false;const[x,y]=freeSlot();it.bx=x;it.by=y;G.tray.push(it)}
+function canStep(x,y){return G.scene==='yard'?yWalk(x,y):walk(x,y)}
+function sceneWH(){return G&&G.scene==='yard'?[OW,OH]:[ST().W,ST().H]}
+function goYard(){G.scene='yard';placeDot(OW-1,DOORY);G.dot.x+=.8;G.dot.dir=[-1,0];bounce=1;updateHUD();updateCtx()}
+function goRoom(){G.scene='room';const e=ST().ent;placeDot(e[0],e[1]);G.dot.x-=.8;G.dot.dir=[1,0];bounce=1;rebuild();updateCtx()}
+function frontCell(){const d=G.dot;return[d.cx+d.dir[0],d.cy+d.dir[1]]}
+function benchRecipe(){
+  if(!G.slots.length)return null;
+  const a=G.slots.map(i=>i.type).sort().join('+');
+  return RECIPES.find(r=>[...r.in].sort().join('+')===a)||null}
+function clearBench(){G.slots.forEach(addToTray);G.slots=[]}
+function useBench(){
+  if(G.carry){
+    if(G.slots.length>=2){toast('작업대가 가득 찼습니다 · 빈손으로 Space를 눌러 하나 꺼내세요');return}
+    const it=G.carry.item;it.folded=false;G.slots.push(it);G.carry=null;
+    const r=benchRecipe();toast(r?`${DEFS[r.out].n}을(를) 만들 수 있어요 · 빈손으로 Space`:`작업대에 ${DEFS[it.type].n}을(를) 올렸습니다`);
+    updateHUD();return}
+  const r=benchRecipe();
+  if(r){G.slots=[];const it=newItem(r.out);G.carry={item:it,from:'tray'};
+    G.crafted.push(`${r.in.map(t=>DEFS[t].n).join('+')}→${DEFS[r.out].n}`);toast(`${r.tag} · ${DEFS[r.out].n}을(를) 만들었습니다`);updateHUD();return}
+  if(G.slots.length){const it=G.slots.pop();G.carry={item:it,from:'tray'};toast(`${DEFS[it.type].n}을(를) 다시 들었습니다`);return}
+  toast('가구 상자를 들고 와서 작업대에 올리세요 · C로 조합표 보기')}
+function yardPrimary(){
+  const[fx,fy]=frontCell();
+  if(isTrash(fx,fy)){if(G.carry)discardCarry();else openTrash();return}
+  if(isStn(fx,fy)){useBench();return}
+  if(G.carry){
+    if(dropOK(fx,fy)){const it=G.carry.item;it.folded=false;it.bx=fx;it.by=fy;G.tray.push(it);G.carry=null;renderTray();updateHUD()}
+    else toast('여기에는 상자를 둘 수 없습니다');return}
+  const b=boxAt(fx,fy);
+  if(b){G.tray=G.tray.filter(i=>i!==b);G.carry={item:b,from:'tray'};renderTray();updateHUD()}
+}
+function drawYard(){
+  const W=innerWidth,H=innerHeight;
+  ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+  isoBegin();
+  drawDecor(yardDecor);
+  // lot dots
+  ctx.fillStyle=DOT;for(let y=0;y<OH;y++)for(let x=0;x<OW;x++)ctx.fillRect((x+.44)*CS,(y+.44)*CS,CS*.12,CS*.12);
+  ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.setLineDash([CS*.2,CS*.15]);ctx.strokeRect(0,0,OW*CS,OH*CS);ctx.setLineDash([]);
+  // house edge + door
+  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(OW*CS,0);ctx.lineTo(OW*CS,DOORY*CS);ctx.moveTo(OW*CS,(DOORY+1)*CS);ctx.lineTo(OW*CS,OH*CS);ctx.stroke();
+  [...'HOME'].forEach((c,i)=>ch(c,OW+.6+i*.6,DOORY+.5,ORG,CS*.5));
+  [...'OUTSIDE'].forEach((c,i)=>ch(c,.5+i*.6,OH+.6,LIME,CS*.45));
+  // bench
+  const[sx,sy,sw,sh]=STN,[fx,fy]=frontCell(),atStn=isStn(fx,fy),rec=benchRecipe();
+  ctx.strokeStyle=atStn?BLK:INK;ctx.lineWidth=3;ctx.strokeRect(sx*CS,sy*CS,sw*CS,sh*CS);
+  const slot=(cx,type,out)=>{if(!type){ctx.fillStyle=INK;ctx.globalAlpha=.3;ctx.fillRect((cx+.3)*CS,(sy+.3)*CS,CS*.4,CS*.4);ctx.globalAlpha=1;return}
+    cellFill(cx,sy,1,1,BLK,.08);if(out){ctx.strokeStyle=BLK;ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.strokeRect((cx-.06)*CS,(sy-.06)*CS,CS*1.12,CS*1.12);ctx.setLineDash([])}const n=chars(type).filter(Boolean);ch(n.slice(0,2).join(''),cx+.5,sy+.5,'#fff',CS*.36)};
+  slot(sx,G.slots[0]&&G.slots[0].type);slot(sx+1,G.slots[1]&&G.slots[1].type);
+  ch('>',sx+2.5,sy+.5,rec?ORG:INK,CS*.6);
+  slot(sx+3,rec&&rec.out,true);
+  const lab=rec?`${rec.tag}→${DEFS[rec.out].n}`:G.slots.length?'조합없음':'효율화작업대';
+  [...lab].forEach((c,i)=>ch(c,sx+.3+i*.55,sy-.55,ORG,CS*.42));
+  {const[tx,ty]=TRASH,hl=frontCell()[0]===tx&&frontCell()[1]===ty;ctx.strokeStyle=BLK;ctx.lineWidth=hl?3.5:2;ctx.strokeRect(tx*CS+4,ty*CS+4,CS-8,CS-8);
+    ctx.save();ctx.beginPath();ctx.rect(tx*CS+4,ty*CS+4,CS-8,CS-8);ctx.clip();ctx.lineWidth=1;for(let i=-2;i<4;i++){ctx.beginPath();ctx.moveTo((tx+i*.3)*CS,ty*CS);ctx.lineTo((tx+i*.3+1)*CS,(ty+1)*CS);ctx.stroke()}ctx.restore();
+    ch(String((G.trash||[]).length),tx+.5,ty+.5,BLK,CS*.42);[...'쓰레기통'].forEach((c,i)=>ch(c,tx-1.6+i*.5,ty+1.45,BLK,CS*.38))}
+  // boxes: blue tiles, first two characters of the furniture name
+  for(const it of G.tray){
+    const hl=!G.carry&&fx===it.bx&&fy===it.by;
+    cellFill(it.bx,it.by,1,1,BLK,.06);if(hl){ctx.strokeStyle=BLK;ctx.lineWidth=3;ctx.strokeRect((it.bx-.08)*CS,(it.by-.08)*CS,CS*1.16,CS*1.16)}
+    const n=chars(it.type).filter(Boolean);
+    ch(n.slice(0,2).join(''),it.bx+.5,it.by+.5,TXTC,CS*(n.length>1?.34:.5));
+  }
+  if(G.carry&&state==='play'&&!atStn&&inYard(fx,fy)){const ok=dropOK(fx,fy);
+    ctx.setLineDash([CS*.15,CS*.1]);ctx.lineWidth=2.5;ctx.strokeStyle=BLK;ctx.strokeRect(fx*CS+3,fy*CS+3,CS-6,CS-6);ctx.setLineDash([])}
+  if(state!=='title'&&state!=='trans'&&state!=='end')drawChar();
+  ctx.restore();
+}
+function yardCtx(){
+  const[fx,fy]=frontCell(),d=G.dot;let html='',pos=g2s(d.x,d.y+.95);
+  if(isTrash(fx,fy)){html=`<span class="c nm">쓰레기통 ${(G.trash||[]).length}</span>`+(G.carry?`<span class="c bad"><span class="k">Space</span>버리기</span>`:`<span class="c on"><span class="k">Space</span>뒤지기</span>`)}
+  else if(isStn(fx,fy)){const r=benchRecipe();
+    html=`<span class="c nm">효율화 작업대 ${G.slots.length}/2</span>`+(G.carry?`<span class="c ${G.slots.length<2?'on':'bad'}"><span class="k">Space</span>${G.slots.length<2?'올리기':'가득 참'}</span>`:
+      r?`<span class="c on"><span class="k">Space</span>${DEFS[r.out].n} 만들기</span>`:G.slots.length?`<span class="c"><span class="k">Space</span>다시 들기</span>`:'')+`<span class="c"><span class="k">C</span>조합표</span>`}
+  else if(G.carry){const ok=dropOK(fx,fy);html=`<span class="c nm">${DEFS[G.carry.item.type].n}</span><span class="c ${ok?'on':'bad'}"><span class="k">Space</span>${ok?'상자로 내려놓기':'둘 수 없음'}</span><span class="c"><span class="k">⌫</span>버리기</span>`}
+  else{const b=boxAt(fx,fy);if(b)html=`<span class="c nm">${DEFS[b.type].n}</span><span class="c on"><span class="k">Space</span>꺼내 들기</span>`}
+  if(isDoorCell(d.cx,d.cy))html+=`<span class="c"><span class="k">→</span>집으로</span>`;
+  return[html,pos]}
+
+/* ---------- input (keyboard only) ---------- */
+let modalSel=-1,titleSel=0;const WEEK_SEC=90;
+const NAVK=['arrowup','arrowdown','arrowleft','arrowright',' ','enter','spacebar','tab','backspace'];
+function navButtons(root){return [...root.querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent!==null)}
+function setSel(list,i){list.forEach((b,j)=>b.classList.toggle('sel',j===i));if(list[i])list[i].scrollIntoView({block:'nearest'})}
+function listNav(root,k,e,getI,setI,defI){
+  const list=navButtons(root);if(!list.length)return;
+  let i=getI();if(i<0||i>=list.length)i=defI(list);
+  if(['arrowup','arrowleft'].includes(k))i=(i-1+list.length)%list.length;
+  else if(['arrowdown','arrowright'].includes(k))i=(i+1)%list.length;
+  else if((k===' '||k==='enter')&&!e.repeat){setI(-1);list[i].click();return}
+  setI(i);setSel(list,i)}
+function highlightModal(){const list=navButtons($('#modal'));if(!list.length)return;
+  const p=list.findIndex(b=>b.hasAttribute('data-primary'));modalSel=p>=0?p:0;setSel(list,modalSel)}
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(NAVK.includes(k))e.preventDefault();
+  if(state==='title'){if(!$('#playBtn'))return;listNav($('#title'),k,e,()=>titleSel,v=>titleSel=v<0?titleSel:v,()=>0);return}
+  if(state==='scene'){if((k===' '||k==='enter')&&!e.repeat&&sceneEnd)sceneEnd();return}
+  if(!$('#trans').classList.contains('hidden')){if((k===' '||k==='enter')&&!e.repeat)$('#trans').click();return}
+  if(state!=='play'){
+    if((k==='escape'||k==='c'&&$('#modal .panel .rec'))&&$('#modal [data-close]')){$('#modal [data-close]').click();return}
+    listNav($('#modal'),k,e,()=>modalSel,v=>modalSel=v,l=>Math.max(0,l.findIndex(b=>b.hasAttribute('data-primary'))));return}
+  keys[k]=true;
+  const MV={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+  if(MV[k]&&!e.repeat){const[ix,iy]=MV[k],d=G.dot,nx=d.cx+ix,ny=d.cy+iy;d.dir=[ix,iy];
+    if(G.scene==='room'&&isE(d.cx,d.cy)&&!inRoom(nx,ny))goYard();
+    else if(G.scene==='yard'&&isDoorCell(d.cx,d.cy)&&nx===OW)goRoom();
+    else if(canStep(nx,ny)){d.cx=nx;d.cy=ny;bounce=1}
+    moveCD=.22}
+  if(e.repeat&&!MV[k])return;
+  if(k===' '||k==='e')primary();
+  else if(k==='r'){if(G.scene==='room')rotateCarry()}
+  else if(k==='f'){if(G.scene==='room'){const t=G.carry?G.carry.item:targetItem();if(t)toggleFold(t)}}
+  else if(k==='backspace'||k==='delete')discardCarry();
+  else if(k==='escape'){if(G.carry)cancelCarry();else openPause()}
+  else if(k==='c')openCraft();
+  else if(k==='h'||k==='?')openHelp();
+  else if(k==='enter')nextWeek();
+  updateCtx();
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+function primary(){
+  if(G.scene==='yard')return yardPrimary();
+  if(G.carry){const t=targetItem();if(t&&canStore(t,G.carry.item))return storeInto(t);if(previewValid())placeCarry();else toast('배치불가 · R로 회전하거나 방향을 바꿔 보세요')}
+  else{const t=targetItem();if(t)pickUp(t,false)}}
+function storeItem(it){G.items=G.items.filter(i=>i!==it);addToTray(it);rebuild();renderTray();toast(`${DEFS[it.type].n} → 상자`)}
+function cycleTray(){
+  if(!G.tray.length){toast(G.carry?'상자에 다른 가구가 없습니다':'상자가 비어 있습니다');return}
+  const cur=G.carry?G.carry.item:null;
+  const it=G.tray.shift();
+  if(cur)G.tray.push(cur);
+  G.carry={item:it,from:'tray'};rebuild();renderTray();toast(`${DEFS[it.type].n}을(를) 꺼냈습니다`)}
+function discardCarry(){
+  if(!G.carry){toast('버리려면 먼저 가구를 드세요');return}
+  const n=DEFS[G.carry.item.type].n;G.discarded.push({n,when:when()});giveUp(G.carry.item);G.carry=null;rebuild();renderTray();toast(`${n}을(를) 버렸습니다 · 현관 밖 쓰레기통에서 되찾을 수 있어요`)}
+
+function update(dt){
+  if(!G)return;
+  const d=G.dot,k=1-Math.pow(.0005,dt);d.x+=(d.cx+.5-d.x)*k;d.y+=(d.cy+.5-d.y)*k;bounce=Math.max(0,bounce-dt*5);
+  if(state!=='play')return;
+  if(G.time!=null){G.time-=dt;const t=Math.max(0,G.time),el=$('#tsec');if(el){el.textContent=`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+    $('#tbar').style.width=(t/WEEK_SEC*100)+'%';$('#timer').classList.toggle('hurry',t<=15)}
+    if(G.time<=0){G.time=0;toast('시간이 다 됐습니다 · 이번 주를 마칩니다');nextWeek();return}}
+  moveCD-=dt;
+  let ix=0,iy=0;
+  if(keys['w']||keys['arrowup'])iy=-1;else if(keys['s']||keys['arrowdown'])iy=1;
+  else if(keys['a']||keys['arrowleft'])ix=-1;else if(keys['d']||keys['arrowright'])ix=1;
+  if((ix||iy)&&moveCD<=0){
+    d.dir=[ix,iy];if(G.carry)G.carry.mouse=false;
+    const nx=d.cx+ix,ny=d.cy+iy;
+    if(canStep(nx,ny)){d.cx=nx;d.cy=ny;bounce=1}
+    moveCD=.11;
+  }
+  if(!(ix||iy))moveCD=Math.min(moveCD,0);
+  updateCtx();
+}
+/* ---------- drawing ---------- */
+function rrect(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));else ctx.rect(x,y,w,h)}
+/* iso data-plane: one blue, one orange, grey ground. Everything is drawn on the grid plane
+   and then sheared into isometric with a single canvas transform, so text lies on the floor. */
+/* black & white pass — colours return later via these constants */
+const INK='#000000',ORG='#000000',BG='#ffffff',TXTC='#ffffff',BLK='#000000',DOT='#000000',LIME='#000000',CYAN='#000000',YELW='#000000';
+const GROUP={bed:INK,sofa:INK,sofabed:INK,storagebed:INK,mattress:INK,beanbag:INK,massage:INK,
+  table:ORG,desk:ORG,chair:ORG,foldtable:ORG,officechair:ORG,cushion:ORG,easel:ORG,
+  wardrobe:LIME,hanger:LIME,shelf:LIME,wallshelf:LIME,storagebox:LIME,cart:LIME,books:LIME,plant:LIME,tree:LIME,
+  treadmill:CYAN,yogamat:CYAN,bike:CYAN,roller:CYAN,projector:CYAN,pc:ORG};
+const IA=.866,IB=.5;
+const COL=new Proxy({},{get:(o,k)=>GROUP[k]||INK});
+const TXT=()=>TXTC;
+const OL=()=>2;
+const MONO='"Space Mono",Pretendard,monospace';
+function sceneCenter(){return G&&G.scene==='yard'?[(OW+3.2)/2,OH/2]:[ST().W/2,ST().H/2]}
+function isoBegin(){const[cx,cy]=sceneCenter();ctx.save();ctx.translate(CX,CY);ctx.transform(IA,IB,-IA,IB,0,0);ctx.translate(-cx*CS,-cy*CS)}
+function chars(type){const n=DEFS[type].n.replace('접이식','').replace(/\s/g,'');return n.length>1?[...n,'']:[...n]}
+function ch(t,gx,gy,c,sz){ctx.fillStyle=c;ctx.font=`700 ${sz||CS*.52}px ${MONO}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,gx*CS,gy*CS+CS*.03)}
+function cellFill(x,y,w,h,c,inset){const i=(inset==null?.05:inset)*CS;ctx.fillStyle=c;ctx.fillRect(x*CS+i,y*CS+i,w*CS-2*i,h*CS-2*i)}
+function draw(){
+  const W=innerWidth,H=innerHeight;
+  computeScale();
+  ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+  if(!G)return;
+  if(G.scene==='yard')return drawYard();
+  const s=ST();
+  isoBegin();
+  drawDecor(decor);
+  // floor dots
+  const ds=G.carry?.14:.08;ctx.fillStyle=DOT;
+  for(let y=0;y<s.H;y++)for(let x=0;x<s.W;x++)if(inRoom(x,y)&&!isK(x,y))ctx.fillRect((x+.5-ds/2)*CS,(y+.5-ds/2)*CS,ds*CS,ds*CS);
+  // empty-floor hint for the current mission
+  if(state==='play'&&G.curReq){const m=(G.curReq.find(r=>r[2])||[])[2];
+    if(m){const f=m.near?nearRect(m.near,m.w,m.h):findClear(m.w,m.h),r=f||(m.near?null:nearClear(m));
+      if(r){ctx.save();ctx.setLineDash([CS*.16,CS*.12]);ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.globalAlpha=f?1:.45;
+        ctx.strokeRect(r.x*CS+3,r.y*CS+3,r.w*CS-6,r.h*CS-6);ctx.setLineDash([]);
+        ch(f?`${m.w}×${m.h} OK`:`${Math.max(r.w,r.h)}×${Math.min(r.w,r.h)} → ${m.w}×${m.h}`,r.x+r.w/2,r.y+r.h/2,INK,CS*.42);ctx.restore()}}}
+  // outline
+  ctx.strokeStyle=INK;ctx.lineWidth=2/IB*.5;ctx.beginPath();
+  for(let y=0;y<s.H;y++)for(let x=0;x<s.W;x++){if(!inRoom(x,y))continue;
+    if(!inRoom(x,y-1)){ctx.moveTo(x*CS,y*CS);ctx.lineTo((x+1)*CS,y*CS)}
+    if(!inRoom(x,y+1)){ctx.moveTo(x*CS,(y+1)*CS);ctx.lineTo((x+1)*CS,(y+1)*CS)}
+    if(!inRoom(x+1,y)){ctx.moveTo((x+1)*CS,y*CS);ctx.lineTo((x+1)*CS,(y+1)*CS)}
+    if(!inRoom(x-1,y)&&!isE(x,y)){ctx.moveTo(x*CS,y*CS);ctx.lineTo(x*CS,(y+1)*CS)}}
+  ctx.stroke();
+  // perimeter lettering
+  const area=String(s.W*s.H*.25-s.cut.reduce((a,c)=>a+c[2]*c[3]*.25,0));const word=[...'COMPACK·'+area+'M²·'];let wi=0;
+  for(let y=0;y<s.H;y++)for(let x=0;x<s.W;x++){if(!inRoom(x,y))continue;
+    for(const[dx,dy]of[[0,-1],[1,0]]){if(!inRoom(x+dx,y+dy)){ch(word[wi++%word.length],x+.5+dx*.85,y+.5+dy*.85,LIME,CS*.5)}}}
+  // kitchen: ellipses
+  const k=s.kitchen;ctx.fillStyle=BLK;ctx.fillRect(k[0]*CS,k[1]*CS,k[2]*CS,k[3]*CS);
+  {const kw=['주','방',''];let i=0;for(let y=k[1];y<k[1]+k[3];y++)for(let x=k[0];x<k[0]+k[2];x++)ch(k[2]*k[3]===1?'주방'[0]:kw[i++%kw.length],x+.5,y+.5,TXTC,CS*.5)}
+  // entrance
+  const e=s.ent;ch('I',e[0]-.35,e[1]+.3,INK,CS*.45);ch('N',e[0]-.35,e[1]+.7,INK,CS*.45);
+  {const n=Math.min(6,G.tray.length);for(let i=0;i<n;i++){const bx=e[0]-1.6-Math.floor(i/3)*.8,by=e[1]+.15-(i%3)*.8;ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(bx*CS,by*CS,CS*.6,CS*.6)}}
+  const tgt=!G.carry&&state==='play'?targetItem():null;
+  for(const it of G.items)drawItem(it,it.x,it.y,tgt===it,1);
+  if(G.carry&&state==='play'){
+    const pp=previewPos(),ok=previewValid();
+    drawItem(G.carry.item,pp.x,pp.y,false,ok?.5:.25,null);
+    ctx.setLineDash([CS*.18,CS*.12]);ctx.lineWidth=2.5;ctx.strokeStyle=BLK;
+    ctx.strokeRect((pp.x-.1)*CS,(pp.y-.1)*CS,(pp.w+.2)*CS,(pp.h+.2)*CS);ctx.setLineDash([]);
+  }
+  if(state!=='title'&&state!=='trans'&&state!=='end')drawChar();
+  ctx.restore();
+}
+function drawDecor(list){
+  return; // neighbours removed: only the living space is drawn
+  // neighbours: fields of dots, and a few solid "data" blocks
+  for(const d of list){
+    const x0=Math.round(d.x),y0=Math.round(d.y),w=Math.round(d.w),h=Math.round(d.h);
+    if(d.inner){const pal=[INK,ORG,YELW,LIME,DOT];for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){if((x+y)%5===0)continue;cellFill(x,y,1,1,pal[((x+y)%pal.length+pal.length)%pal.length],0)}}
+    else{ctx.fillStyle=DOT;ctx.globalAlpha=.8;
+      for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if((x*7+y*3)%4)ctx.fillRect((x+.42)*CS,(y+.42)*CS,CS*.16,CS*.16);
+      ctx.globalAlpha=1}
+  }
+}
+function drawTrail(){
+  const d=G.dot;G.trail=G.trail||[];const last=G.trail[G.trail.length-1];
+  if(!last||last[0]!==d.cx||last[1]!==d.cy||last[2]!==G.scene){G.trail.push([d.cx,d.cy,G.scene]);if(G.trail.length>12)G.trail.shift()}
+  ctx.fillStyle=INK;
+  G.trail.forEach(([x,y,sc],i)=>{if(sc!==G.scene||i===G.trail.length-1)return;
+    if(G.scene==='room'&&OCC[y]&&OCC[y][x]!==null)return;
+    ctx.globalAlpha=.25+.6*i/G.trail.length;ctx.beginPath();ctx.arc((x+.5)*CS,(y+.5)*CS,CS*.36,0,7);ctx.fill()});
+  ctx.globalAlpha=1}
+function drawChar(){
+  const d=G.dot,b=Math.sin(bounce*Math.PI);
+  const x=d.x*CS,y=d.y*CS,r=CS*(.42+b*.06);
+  ctx.fillStyle=BG;ctx.strokeStyle=BLK;ctx.lineWidth=Math.max(2.5,CS*.09);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();
+  const[dx,dy]=d.dir;ctx.fillStyle=INK;const q=CS*.2;ctx.fillRect(x+dx*r*1.15-q/2,y+dy*r*1.15-q/2,q,q);
+  if(G.carry){const c=chars(G.carry.item.type)[0]||'';ch(c,d.x,d.y,BLK,CS*.46)}
+}
+function drawItem(it,x,y,hl,alpha,tint){
+  const[w,h]=dims(it),u=tint?true:usable(it);
+  const c=tint||COL[it.type];
+  ctx.globalAlpha=alpha;
+  const seq=chars(it.type);let i=0;
+  if(it.folded){ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.strokeRect(x*CS+3,y*CS+3,w*CS-6,h*CS-6);
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)ch(seq[i++%seq.length],x+xx+.5,y+yy+.5,c,CS*.48)}
+  else{
+    // stepped silhouette: each cell a tile, gaps read like the reference blocks
+    const inv=!u&&!tint;
+    ctx.fillStyle=inv?BG:c;ctx.fillRect(x*CS,y*CS,w*CS,h*CS);
+    if(inv){ctx.strokeStyle=BLK;ctx.lineWidth=2;ctx.strokeRect(x*CS,y*CS,w*CS,h*CS)}
+    const long=w>=h;
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
+      const idx=long?yy*w+xx:xx*h+yy;ch(seq[idx%seq.length],x+xx+.5,y+yy+.5,inv?BLK:TXTC,CS*.5)}}
+  if(it.inside&&it.inside.length){ctx.fillStyle=BG;ctx.fillRect((x+.12)*CS,(y+.12)*CS,CS*.5,CS*.5);ch('+'+it.inside.length,x+.37,y+.37,BLK,CS*.32)}
+  if(hl){ctx.strokeStyle=BLK;ctx.lineWidth=3;ctx.strokeRect((x-.12)*CS,(y-.12)*CS,(w+.24)*CS,(h+.24)*CS)}
+  ctx.globalAlpha=1;
+}
+
+/* ---------- HUD ---------- */
+const MONTHK={January:'1월',March:'3월',June:'6월',September:'9월',December:'12월'};
+function updateHUD(){
+  if(!G)return;const s=ST();
+  $('#eff').textContent=EFF;$('#eff').style.color='#000';$('#eff').style.textDecoration=EFF>=45?'none':'underline';
+  $('#life').innerHTML=CATS.map(([k,n])=>{const v=G.life[k],lost=G.lost[k];
+    return `<div class="row ${lost?'lost':''} ${!lost&&v<=40?'low':''}"><span class="s ${SUP[k]&&!lost?'on':''}"></span><span class="nm">${n}</span><span class="b"><i style="width:${v}%;background:${CATCOL[k]}"></i></span></div>`}).join('');
+  const ev=curEv();
+  $('#keptN').textContent=keptCount();
+  $('#evchip').textContent=CATN[ev.cat];
+  $('#evtitle').textContent=ev.t+(G.lost[ev.cat]?' (이미 포기한 생활)':'');
+  $('#evreq').innerHTML=(G.curReq||[]).map(([l,f,m])=>{const ok=f(CE);const extra=l.startsWith('앉을 자리')?`<small>지금 ${CE.seat} · 가구 ${CE.furnSeat} + 바닥 ${CE.floorSeat}</small>`:m&&G.scene==='room'?(()=>{if(m.near)return nearRect(m.near,m.w,m.h)?`<small>확보됨 · 바닥 점선 자리</small>`:`<small>프로젝터 바로 앞(옆)에 붙여서 비워 두세요</small>`;if(findClear(m.w,m.h))return `<small>확보됨 · 바닥 점선 자리</small>`;const b=nearClear(m);return `<small>지금 가장 가까운 빈 바닥 ${b?Math.max(b.w,b.h)+'×'+Math.min(b.w,b.h):'0×0'}칸 · 바닥 점선 참고</small>`})():'';return `<li class="${ok?'ok':'no'}"><b></b><span>${l}${extra}</span></li>`}).join('')+(()=>{const gp=giftPlaced();return gp?`<li class="bonusli ${gp.ok?'ok':'no'}"><b></b>보너스 · 새 짐 ${gp.name} 배치 → '${CATN[ev.cat]}' +10</li>`:''})();
+  $('#area').innerHTML=`${s.W*s.H*.25-s.cut.reduce((a,c)=>a+c[2]*c[3]*.25,0)}m<sup>2</sup>`;
+  const wk=s.weeks[G.wi];$('#week').textContent=`${s.month} week ${wk}`;$('#wbar').style.width=(wk/4*100)+'%';
+  renderTray();
+}
+function renderTray(){
+  if(!G)return;
+  const n=G.tray.length;$('#traycount').textContent=n;$('#limn').textContent=lim();$('#traycount').className=n>lim()?'over':'';
+  $('#tray').innerHTML=G.tray.map(it=>`<div class="box" data-uid="${it.uid}">${DEFS[it.type].n}<span class="x" data-del="${it.uid}" title="버리기">✕</span></div>`).join('')||'<div class="empty">비어 있음</div>';
+}
+function giveUp(it){G.trash=G.trash||[];G.trash.push(it);(it.inside||[]).forEach(x=>giveUp(x));it.inside=[];
+  const c=CATOF[it.type];if(!c)return;G.givenUp=G.givenUp||[];G.givenUp.push({cat:c,n:DEFS[it.type].n,when:when(),uid:it.uid})}
+function openTrash(){
+  G.trash=G.trash||[];if(!G.trash.length){toast('쓰레기통이 비어 있습니다');return}
+  state='trash';updateCtx();
+  modal(`<div class="panel"><h3>쓰레기통 뒤지기</h3><div class="sub">버린 물건을 하나 되찾을 수 있어요. 대신 대가를 치러야 합니다.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${G.trash.map(it=>`<button class="box" data-t="${it.uid}" style="width:104px">${DEFS[it.type].n}<br><span style="font-size:10px;opacity:.7">${CATN[CATOF[it.type]]||''}</span></button>`).join('')}</div>
+    <button class="btn close" data-close>닫기</button></div>`);
+  $('#modal').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>trashPay(+b.dataset.t));
+  $('#modal [data-close]').onclick=()=>{closeModal();state='play'};
+}
+function trashPay(uid){
+  const it=G.trash.find(i=>i.uid===uid);if(!it)return;
+  modal(`<div class="panel"><h3>${DEFS[it.type].n} 되찾기</h3><div class="sub">대가를 하나 고르세요.</div>
+    ${(G.time||0)>20?`<button class="btn pri" data-time style="width:100%;margin-bottom:10px">이번 주 시간 20초 쓰기 (남은 ${Math.floor(G.time)}초)</button>`:''}
+    ${G.tray.length?`<div class="sub" style="margin:4px 0 6px">또는 상자 하나를 대신 버리기</div><div style="display:flex;flex-wrap:wrap;gap:6px">${G.tray.map(b=>`<button class="box" data-sw="${b.uid}" style="width:104px">${DEFS[b.type].n}<br><span style="font-size:10px;opacity:.7">대신 버리기</span></button>`).join('')}</div>`:''}
+    <button class="btn close" data-close>돌아가기</button></div>`);
+  const back=(how)=>{G.trash=G.trash.filter(i=>i!==it);G.givenUp=(G.givenUp||[]).filter(g=>g.uid!==it.uid);addToTray(it);
+    closeModal();state='play';renderTray();updateHUD();toast(`${DEFS[it.type].n}을(를) 되찾았습니다 · ${how}`)};
+  const tb=$('#modal [data-time]');if(tb)tb.onclick=()=>{G.time-=20;back('시간 20초를 썼어요')};
+  $('#modal').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const sw=G.tray.find(i=>i.uid===+b.dataset.sw);const n=DEFS[sw.type].n;discardItem(sw.uid);back(`대신 ${n}을(를) 버렸어요`)});
+  $('#modal [data-close]').onclick=()=>openTrash();
+}
+function discardItem(uid){
+  const it=G.tray.find(i=>i.uid===uid);if(!it)return;
+  G.tray=G.tray.filter(i=>i!==it);G.discarded.push({n:DEFS[it.type].n,when:when()});giveUp(it);renderTray();toast(`${DEFS[it.type].n}을(를) 버렸습니다 · '${CATN[CATOF[it.type]]||''}' 생활을 줄였습니다`)}
+function when(){const s=ST();return `${MONTHK[s.month]} ${s.weeks[G.wi]}주`}
+let toastT=0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2000)}
+
+function updateCtx(){
+  const el=$('#ctx');
+  if(state!=='play'){el.classList.add('hidden');return}
+  let html='',pos=null;
+  if(G.scene==='yard'){[html,pos]=yardCtx()}
+  else if(G.carry){
+    const p=previewPos(),ok=previewValid(),d=DEFS[G.carry.item.type];
+    pos=g2s(p.x+p.w/2,p.y+p.h+.75);
+    const tc=targetItem(),inn=tc&&canStore(tc,G.carry.item);
+    html=`<span class="c nm">${d.n}</span>`+(inn?`<span class="c on"><span class="k">Space</span>${DEFS[tc.type].n}에 넣기 ${(tc.inside||[]).length}/${CONT[tc.type]}</span>`:`<span class="c ${ok?'on':'bad'}"><span class="k">Space</span>${ok?'놓기':'배치불가'}</span>`)+`<span class="c"><span class="k">R</span>회전</span>`+
+      (d.fold?`<span class="c"><span class="k">F</span>${G.carry.item.folded?'펼치기':'접기'}</span>`:'')+
+      `<span class="c"><span class="k">⌫</span>버리기</span>`;
+  }else{
+    const t=targetItem();
+    if(t){const[w,h]=dims(t),d=DEFS[t.type];pos=g2s(t.x+w/2,t.y+h+.75);
+      html=`<span class="c nm">${d.n}${t.folded?' (접힘)':''}</span><span class="c on"><span class="k">Space</span>들기</span>`+
+        (d.fold?`<span class="c"><span class="k">F</span>${t.folded?'펼치기':'접기'}</span>`:'')+
+        (CONT[t.type]&&(t.inside||[]).length?`<span class="c"><span class="k">F</span>꺼내기 · 안에 ${t.inside.map(i=>DEFS[i.type].n).join(', ')}</span>`:CONT[t.type]?`<span class="c">작은 물건을 들고 와 넣을 수 있어요</span>`:'')+
+        (!usable(t)?`<span class="c bad">접근 불가</span>`:'');}
+  }
+  if(G.scene==='room'&&isE(G.dot.cx,G.dot.cy)){html+=`<span class="c"><span class="k">←</span>밖으로 · 상자 ${G.tray.length}</span>`;if(!pos)pos=g2s(G.dot.x,G.dot.y+.95)}
+  if(!html){el.classList.add('hidden');return}
+  if(el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html}
+  el.classList.remove('hidden');el.style.left=pos[0]+'px';el.style.top=Math.min(innerHeight-200,pos[1])+'px';
+}
+/* ---------- modals ---------- */
+function modal(html,dim=true){const m=$('#modal');m.innerHTML=html;m.className=dim?'dim':'';m.classList.remove('hidden');requestAnimationFrame(highlightModal)}
+function closeModal(){$('#modal').classList.add('hidden');$('#modal').innerHTML=''}
+/* ---------- situation scenes: a short animation before each mission card ---------- */
+let sceneEnd=null;
+function doorScreen(){if(G.scene==='yard')return g2s(OW-.5,DOORY+.5);const e=ST().ent;return g2s(e[0]+.5,e[1]+.5)}
+const PAL=['#ff00ff','#00e5ff','#ffff00','#ff0000','#0000ff','#00ff00','#ff7700','#9900ff','#008080','#006400'];
+const onCol=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)>150?'#000':'#fff'};
+function playScene(ev,cb){
+  const a=ev.anim;if(!a){cb();return}
+  state='scene';updateCtx();
+  const box=$('#scene');box.innerHTML='';box.classList.remove('hidden');
+  const W=innerWidth,H=innerHeight,add=(cls,css)=>{const d=document.createElement('div');d.className=cls;Object.assign(d.style,css||{});box.appendChild(d);return d};
+  const C1=a.col||'#000',C2=a.col2||C1,cc=a.cap||C1,cap=add('cap',{background:cc,color:onCol(cc)});cap.textContent=a.c;
+  const [tx,ty]=doorScreen();
+  const fall=(n,sq)=>{for(let i=0;i<n;i++){const f=add(sq?'leaf':'flake',{left:Math.random()*W+'px',top:'-20px',background:sq?(Math.random()<.5?C1:C2):(a.k==='friends'?'#00e5ff':C1)});
+    f.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*120}px,${H+40}px) rotate(${sq?360:0}deg)`}],{duration:1800+Math.random()*1400,delay:Math.random()*900,easing:'linear',fill:'both'})}};
+  if(a.k==='friends'){
+    for(let i=0;i<a.n;i++){const p=add('guest',{background:C1});const sx=-60-i*46,sy=H*.82+i*18;
+      p.animate([{transform:`translate(${sx}px,${sy}px)`},{transform:`translate(${(sx+tx)/2}px,${(sy+ty)/2-14}px)`,offset:.5},{transform:`translate(${tx-14-i*22}px,${ty-14+i*6}px)`}],{duration:1500,delay:i*260,easing:'ease-in-out',fill:'both'})}
+    if(a.bag){const b=add('bag',{background:C1});b.animate([{transform:`translate(-120px,${H*.86}px)`},{transform:`translate(${tx-60}px,${ty+4}px)`}],{duration:1600,delay:500,easing:'ease-in-out',fill:'both'})}
+        if(a.snow)fall(70)}
+  else if(a.k==='snow')fall(120);
+  else if(a.k==='leaves')fall(60,1);
+  else if(a.k==='mail'){const m=add('mail');m.innerHTML=`<svg viewBox="0 0 120 80"><rect x="0" y="0" width="120" height="80" fill="${C1}"/><path d="M0 0 L60 46 L120 0 Z" fill="${C2}"/></svg><b>1</b>`;
+    m.animate([{transform:'translate(60vw,0) rotate(8deg)',opacity:0},{transform:'translate(0,0) rotate(-3deg)',opacity:1,offset:.6},{transform:'translate(0,0) rotate(0)',opacity:1}],{duration:900,easing:'cubic-bezier(.2,1.2,.4,1)',fill:'both'})}
+  else if(a.k==='pulse'){for(let i=0;i<3;i++){const r=add('ring',{background:C1});r.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:'translate(-50%,-50%) scale(2.4)',opacity:0}],{duration:1400,delay:i*380,iterations:1,fill:'both'})}}
+  else if(a.k==='drop'){for(let i=0;i<7;i++){const d=add('parcel',{left:(W/2-150+i*45)+'px',background:C1});d.animate([{transform:'translateY(-80px)',opacity:0},{transform:`translateY(${H*.45}px)`,opacity:1}],{duration:700,delay:i*160,easing:'cubic-bezier(.5,0,.8,1.4)',fill:'both'})}}
+  else if(a.k==='pixels'){const g=add('pixgrid');for(let i=0;i<48;i++){const q=document.createElement('i');q.style.background=C1;g.appendChild(q);q.animate([{opacity:0},{opacity:1}],{duration:120,delay:Math.random()*1600,fill:'both'})}}
+  else if(a.k==='beam'){const dk=add('dark');dk.animate([{opacity:0},{opacity:.88}],{duration:500,fill:'both'});
+    const bm=add('beam',{background:C1});bm.animate([{opacity:0},{opacity:1,offset:.3},{opacity:.6,offset:.45},{opacity:1}],{duration:1400,delay:400,fill:'both'});cap.classList.add('inv')}
+  cap.animate([{opacity:0,transform:'translate(-50%,8px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:400,delay:250,fill:'both'});
+  const done=()=>{clearTimeout(t);sceneEnd=null;box.classList.add('hidden');box.innerHTML='';cb()};
+  const t=setTimeout(done,2600);sceneEnd=done;
+}
+
+function showNextWeek(){
+  state='intro';updateHUD();updateCtx();
+  const ev=curEv(),s=ST(),lost=G.lost[ev.cat];
+  const gk=G.stage+'-'+G.wi;let gift='';
+  G.sceneSeen=G.sceneSeen||{};if(!G.sceneSeen[gk]){G.sceneSeen[gk]=1;G.curReq=null;G.time=WEEK_SEC;updateHUD();const ts=$('#tsec');if(ts)ts.textContent='1:30';return playScene(ev,showNextWeek)}
+  if(ev.gift&&!G.gifted[gk]){const it=newItem(ev.gift);G.gifted[gk]=it.uid;addToTray(it);G.received.push(DEFS[ev.gift].n);
+    const d=DEFS[ev.gift];
+    gift=`<div class="gift"><span class="gsw" style="background:${COL[ev.gift]}"></span><div><b>새 짐: ${d.n}</b> · ${d.w*d.h*.25}㎡${Object.keys(d.f).length?' · '+Object.keys(d.f).map(k=>FN[k]).join('·'):''}<br>${ev.gm} 현관 밖 상자 더미에 있어요.<br><b>집 안에 배치하면 '${CATN[ev.cat]}' 생활 +10</b></div></div>`;
+    updateHUD()}
+  G.curReq=instReq(ev);updateHUD();
+  modal(`<div class="card"><h3>Next week</h3><div class="sub">${s.month} week ${s.weeks[G.wi]}</div>
+    <span class="chip">${CATN[ev.cat]}</span><div class="t">${ev.t}</div><div class="d">${ev.d}</div>
+    <div class="img" style="background:${CATCOL[ev.cat]}"><svg width="100" height="100" viewBox="0 0 64 64" fill="none" stroke="${CATTX(ev.cat)}" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" stroke-linecap="round" stroke-linejoin="round">${ICONS[ev.cat]}</svg></div>
+    ${lost?`<div class="lostAlert">'${CATN[ev.cat]}'은(는) 이미 포기한 생활입니다.<br>이번 이벤트는 저절로 지나갑니다.</div>`:''}
+    <ul>${G.curReq.map(r=>`<li>${r[0]}</li>`).join('')}</ul>${gift}
+    <button class="btn pri" data-primary>배치 시작 · Space</button></div>`);
+  $('#modal [data-primary]').onclick=()=>{closeModal();state='play';G.time=WEEK_SEC;$('#hud').classList.remove('hidden');measureHUD();updateCtx()};
+}
+function nextWeek(){
+  if(state!=='play')return;
+  if(G.slots.length)clearBench();
+  if(G.carry){storeCarry(true);toast('들고 있던 가구를 상자에 넣었습니다')}
+  if(G.tray.length>lim())return discardPrompt();
+  resolveWeek()}
+function goBench(){
+  closeModal();state='play';G.scene='yard';G.time=Math.max(G.time||0,25);
+  const[sx,sy,sw]=STN;let x=sx+1;for(let i=0;i<sw;i++){if(yWalk(sx+i,sy+1)){x=sx+i;break}}
+  placeDot(x,sy+1);G.dot.dir=[0,-1];bounce=1;updateHUD();renderTray();
+  toast('상자를 들어 작업대에 올리세요 · 다 줄였으면 Enter로 주를 마칩니다');}
+function discardPrompt(){
+  state='discard';updateCtx();
+  const need=G.tray.length-lim();
+  if(need<=0){closeModal();return resolveWeek()}
+  const cnt={};G.tray.forEach(i=>cnt[i.type]=(cnt[i.type]||0)+1);
+  const can=RECIPES.filter(r=>{const n={};r.in.forEach(t=>n[t]=(n[t]||0)+1);return Object.keys(n).every(t=>(cnt[t]||0)>=n[t])});
+  const merge=can.filter(r=>r.in.length>1).length;
+  modal(`<div class="panel"><h3>보관할 곳이 없습니다</h3><div class="sub">상자는 ${lim()}개까지만 둘 수 있습니다. <b>${need}개</b>를 줄여야 해요. 버리기 전에 효율화 작업대에서 합치거나 줄여 볼 수 있어요.</div>
+    <button class="btn pri" data-primary data-bench style="width:100%;margin-bottom:12px">효율화 작업대로 가기 · 지금 상자로 가능한 조합 ${can.length}개${merge?` (합치기 ${merge})`:''}</button>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${G.tray.map(it=>`<button class="box" data-d="${it.uid}" style="width:84px">${DEFS[it.type].n}<br><span style="font-size:10px;opacity:.7;text-decoration:underline">버리기</span></button>`).join('')}</div>
+    <button class="btn close" data-close>돌아가기</button></div>`);
+  $('#modal').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{discardItem(+b.dataset.d);discardPrompt()});
+  $('#modal [data-bench]').onclick=goBench;
+  $('#modal [data-close]').onclick=()=>{closeModal();state='play'};
+}
+/* requirements are set when the week starts, one step above what the current layout already gives,
+   so every mission asks for a real change (capped so it stays possible) */
+const SHAPES=[[2,2],[3,2],[4,2],[3,3],[4,3],[5,3],[4,4],[6,3],[5,4],[6,4],[6,5],[7,5],[8,5],[7,6],[8,6],[9,6],[8,7],[9,7],[8,8],[10,7]];
+// 1 cell = 0.5m. Find where a w×h empty patch fits now, or the biggest empty patch there is.
+function findClear(w,h){const st=ST();for(const[a,b]of[[w,h],[h,w]])for(let y=0;y+b<=st.H;y++)for(let x=0;x+a<=st.W;x++){let ok=true;
+  for(let yy=y;yy<y+b&&ok;yy++)for(let xx=x;xx<x+a;xx++)if(!REACH[yy][xx]){ok=false;break}if(ok)return{x,y,w:a,h:b}}return null}
+function bestClear(){const st=ST();let best=null;
+  for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++){if(!REACH[y][x])continue;let maxW=st.W;
+    for(let yy=y;yy<st.H&&REACH[yy][x];yy++){let ww=0;while(x+ww<maxW&&REACH[yy][x+ww])ww++;maxW=x+ww;const h=yy-y+1,a=ww*h;
+      if(!best||a>best.w*best.h)best={x,y,w:ww,h}}}
+  return best}
+// empty patch closest to the wanted shape: first try to reach the short side, then stretch the long side
+function nearClear(m){const st=ST(),W=st.W,H=st.H,ms=Math.min(m.w,m.h),ml=Math.max(m.w,m.h);
+  const P=[...Array(H+1)].map(()=>Array(W+1).fill(0));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)P[y+1][x+1]=P[y][x+1]+P[y+1][x]-P[y][x]+(REACH[y][x]?0:1);
+  const blocked=(x,y,a,b)=>P[y+b][x+a]-P[y][x+a]-P[y+b][x]+P[y][x];
+  let best=null,bs=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let b=1;y+b<=H;b++)for(let a=1;x+a<=W;a++){
+    if(blocked(x,y,a,b))break;const sh=Math.min(a,b),lo=Math.max(a,b);
+    const sc=(Math.min(sh,ms))*1000+Math.min(lo,ml)*10+Math.min(sh,ms+0);if(sc>bs){bs=sc;best={x,y,w:a,h:b}}}
+  return best}
+function nearRect(type,w,h){const st=ST();
+  for(const it of G.items){if(it.type!==type||!usable(it))continue;const[iw,ih]=dims(it);
+    for(const[a,b]of[[w,h],[h,w]])for(let y=0;y+b<=st.H;y++)for(let x=0;x+a<=st.W;x++){
+      const touch=(x+a===it.x||x===it.x+iw)&&y<it.y+ih&&y+b>it.y||(y+b===it.y||y===it.y+ih)&&x<it.x+iw&&x+a>it.x;if(!touch)continue;
+      let ok=true;for(let yy=y;yy<y+b&&ok;yy++)for(let xx=x;xx<x+a;xx++)if(!REACH[yy][xx]){ok=false;break}if(ok)return{x,y,w:a,h:b}}}
+  return null}
+function roomFree(){const st=ST();let n=0;for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++)if(inRoom(x,y)&&!isK(x,y)&&!isE(x,y))n++;return n}
+function owned(f){return[...G.items,...G.tray,...G.slots].reduce((a,i)=>a+(DEFS[i.type].f[f]||0),0)}
+function instReq(ev){
+  const C=CE,st=ST(),free=roomFree();
+  return ev.req.map(d=>{
+    if(d.k==='seat'){const need=d.n;return[`앉을 자리 ${need}개 이상`,C=>C.seat>=need]}
+    if(d.k==='storage'){const need=Math.max(d.n,Math.min(C.storage+1,owned('storage')));return[`수납 ${need} 이상`,C=>C.storage>=need]}
+    const target=()=>{const fits=([w,h])=>((w<=st.W&&h<=st.H)||(h<=st.W&&w<=st.H))&&w*h<=free*.45;
+      const base=Math.max(0,SHAPES.findIndex(([w,h])=>w===d.w&&h===d.h));
+      let best=-1;SHAPES.forEach((sh,i)=>{if(C.clear(sh[0],sh[1]))best=i});
+      let i=Math.max(base,best+1);while(i>0&&!fits(SHAPES[i]||[99,99]))i--;
+      return SHAPES[Math.min(i,SHAPES.length-1)]};
+    if(d.k==='clear'){const[w,h]=target();return[`${d.l} 빈 바닥 ${w}×${h}칸`,C=>C.clear(w,h),{w,h}]}
+    if(d.k==='seatOr'){const[w,h]=target();return[`앉을 자리 ${d.n}개 또는 ${d.l} 빈 바닥 ${w}×${h}칸 (둘 중 하나)`,C=>C.seat>=d.n||C.clear(w,h),{w,h}]}
+    if(d.k==='item')return[`${d.l} 배치`,()=>G.items.some(i=>i.type===d.t&&usable(i))];
+    if(d.k==='near'){const w=Math.min(d.w,Math.max(st.W,st.H)),h=d.h;return[`${d.l} 빈 바닥 ${w}×${h}칸`,()=>!!nearRect(d.t,w,h),{w,h,near:d.t}]}
+    const NEED={eat:['eat','식탁'],work:['work','책상'],sleep:['sleep','잠자리 가구'],hobby:['hobby','취미 가구'],rest:['rest','소파류'],ex:['exercise','운동 가구']}[d.k];
+    if(NEED&&owned(NEED[0])===0){const inBin=(G.trash||[]).find(i=>DEFS[i.type].f[NEED[0]]);
+      const base=({eat:'식사할 테이블 (펼친 상태)',work:'작업할 책상 (펼친 상태)',sleep:'펼쳐 둔 내 잠자리',hobby:'취미 가구',rest:'쉴 수 있는 소파류',ex:'운동 가구'})[d.k];
+      const f={eat:C=>C.eat>0,work:C=>C.work>0&&C.seat>=1,sleep:C=>C.sleep>0,hobby:C=>C.hobby>0,rest:C=>C.rest>0,ex:C=>C.exercise>0}[d.k];
+      return[`${base} — 지금 ${NEED[1]}이(가) 없어요 · ${inBin?`쓰레기통에 ${DEFS[inBin.type].n}이(가) 있어요`:'효율화나 쓰레기통으로 구해 보세요'}`,f]}
+    return({eat:['식사할 테이블 (펼친 상태)',C=>C.eat>0],work:['작업할 책상 (펼친 상태)',C=>C.work>0&&C.seat>=1],
+      kitchen:['주방에 다가갈 수 있음',C=>C.kitchen],sleep:['펼쳐 둔 내 잠자리',C=>C.sleep>0],hobby:['취미 가구 (책장·선반·이젤)',C=>C.hobby>0],
+      rest:['쉴 수 있는 소파류',C=>C.rest>0],ex:['운동 가구 (운동기구·자전거·매트)',C=>C.exercise>0]})[d.k];
+  })}
+function keptCount(sup){sup=sup||SUP;return CATS.filter(([k])=>sup[k]&&!G.lost[k]).length}
+function lifeScore(){return Math.round(CATS.reduce((a,[k])=>a+(G.lost[k]?0:G.life[k]),0)/CATS.length)}
+function giftPlaced(){
+  const u=G.gifted[G.stage+'-'+G.wi];if(!u||u===1)return null;
+  const it=G.items.find(i=>i.uid===u);return{name:DEFS[curEv().gift].n,placed:!!it,ok:!!(it&&usable(it))}}
+function resolveWeek(){
+  state='result';updateCtx();
+  const ev=curEv(),lostAlready=!!G.lost[ev.cat];
+  const res=G.curReq.map(([l,f])=>[l,f(CE)]),ok=res.every(r=>r[1]);
+  const ch={};
+  for(const[k]of CATS){if(G.lost[k])continue;ch[k]=SUP[k]?3:(k==='sleep'?-30:-15)}
+  if(!lostAlready)ch[ev.cat]+=ok?15:-30;
+  const gp=giftPlaced(),bonus=!!(gp&&gp.ok&&!lostAlready);if(bonus)ch[ev.cat]+=10;
+  const newly=[];
+  for(const k in ch){G.life[k]=Math.max(0,Math.min(100,G.life[k]+ch[k]));
+    if(G.life[k]<=0&&!G.lost[k]){G.lost[k]=when();G.lostOrder.push(k);newly.push(k)}}
+  G.effHist.push(EFF);G.supHist=G.supHist||[];G.supHist.push({...SUP});G.evLog.push({t:ev.t,ok:lostAlready?null:ok});
+  const kc=keptCount();
+  updateHUD();
+  const s=ST();
+  modal(`<div class="card res"><h3>Week result</h3><div class="sub">${s.month} week ${s.weeks[G.wi]} · 공간 효율 ${EFF}</div>
+    <div class="lifeR"><span>담은 생활</span><b>${kc}/8</b></div>
+    <div class="ktiles">${CATS.map(([k,n])=>`<span class="${SUP[k]&&!G.lost[k]?'':'x'}">${n}</span>`).join('')}</div>
+    <div class="t">${lostAlready?'이미 포기한 생활이라 지나갔습니다':ok?'해냈습니다':'공간을 만들지 못했습니다'}</div>
+    <div class="d">${ev.t}</div>
+    ${lostAlready?'':`<ul>${res.map(([l,o])=>`<li class="${o?'ok':'no'}">${o?'✓':'✗'} ${l}</li>`).join('')}</ul>`}
+    ${gp&&!lostAlready?`<div class="bonus ${bonus?'on':''}">${bonus?`보너스 · 새 짐 ${gp.name} → '${CATN[ev.cat]}' 생활 +10`:(gp.placed?`새 짐 ${gp.name}은(는) 들였지만 다가갈 수 없는 자리라 보너스 없음`:`새 짐 ${gp.name}을(를) 집 안에 놓지 않았습니다 · 보너스 없음`)}</div>`:''}
+    <div class="chg">${CATS.filter(([k])=>k in ch).map(([k,n])=>`<span>${n}${k===ev.cat?' (이벤트)':''}</span><span class="${ch[k]>0?'p':'m'}">${ch[k]>0?'+':''}${ch[k]}</span>`).join('')}</div>
+    ${newly.length?`<div class="lostAlert">생활을 잃었습니다: ${newly.map(k=>CATN[k]).join(', ')}</div>`:''}
+    <button class="btn pri" data-primary>계속</button></div>`);
+  $('#modal [data-primary]').onclick=()=>{closeModal();advance()};
+}
+function advance(){
+  if(G.lost.sleep)return ending('sleep');
+  G.wi++;
+  if(G.wi>=ST().weeks.length){
+    G.wi--;
+    if(!SUP.sleep)return ending('settle');
+    if(G.stage===STAGES.length-1)return ending('done');
+    return moveHouse();
+  }
+  showNextWeek();
+}
+function moveHouse(){
+  if(G.stage===0&&!G.snap0)G.snap0=snap();
+  state='trans';updateCtx();$('#hud').classList.add('hidden');
+  if(G.carry)storeCarry(true);
+  G.items.forEach(i=>{i.folded=false});
+  if(G.slots.length)clearBench();
+  const its=G.items;G.items=[];its.forEach(addToTray);
+  const prev=ST();G.stage++;G.wi=0;const s=ST();
+  const area=s.W*s.H*.25;
+  const t=$('#trans');
+  t.innerHTML=`<div class="spot"><div class="r" style="width:${prev.W*11}px;height:${prev.H*11}px"></div><div class="dot"></div></div>
+    <div class="txt"><div class="m">${prev.month} 월말 정산 · 수면 공간 ✓ · 가구 ${G.tray.length}개를 상자에 쌌습니다</div>
+    <div class="q">${s.move}</div><div class="a">${s.month} · ${area}㎡</div><div class="s">클릭하거나 Enter를 눌러 이사하기</div></div>`;
+  t.classList.remove('hidden');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=t.querySelector('.r');r.style.width=s.W*11+'px';r.style.height=s.H*11+'px'}));
+  t.onclick=()=>{t.classList.add('hidden');t.onclick=null;
+    G.scene='yard';placeDot(OW-1,DOORY);G.dot.dir=[-1,0];genDecor();rebuild();showNextWeek()};
+}
+function snap(){return{stage:G.stage,items:G.items.map(i=>({...i})),tray:G.tray.map(i=>({...i})),sup:{...SUP}}}
+function areaOf(i){const t=STAGES[i];return t.W*t.H*.25-t.cut.reduce((a,c)=>a+c[2]*c[3]*.25,0)}
+function drawPlan(c,si,items,ox,oy,cs){
+  const st=STAGES[si],inR=(x,y)=>{if(x<0||y<0||x>=st.W||y>=st.H)return false;for(const q of st.cut)if(x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3])return false;return true};
+  c.save();c.translate(ox,oy);c.transform(.866,.5,-.866,.5,0,0);c.translate(-st.W/2*cs,-st.H/2*cs);
+  c.fillStyle='#000';const ds=Math.max(1.2,cs*.08);
+  for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++)if(inR(x,y))c.fillRect((x+.5)*cs-ds/2,(y+.5)*cs-ds/2,ds,ds);
+  c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();
+  for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++){if(!inR(x,y))continue;
+    if(!inR(x,y-1)){c.moveTo(x*cs,y*cs);c.lineTo((x+1)*cs,y*cs)}
+    if(!inR(x,y+1)){c.moveTo(x*cs,(y+1)*cs);c.lineTo((x+1)*cs,(y+1)*cs)}
+    if(!inR(x+1,y)){c.moveTo((x+1)*cs,y*cs);c.lineTo((x+1)*cs,(y+1)*cs)}
+    if(!inR(x-1,y)&&!(x===st.ent[0]&&y===st.ent[1])){c.moveTo(x*cs,y*cs);c.lineTo(x*cs,(y+1)*cs)}}
+  c.stroke();
+  const k=st.kitchen;c.fillRect(k[0]*cs,k[1]*cs,k[2]*cs,k[3]*cs);
+  const txt=(t,gx,gy)=>{c.fillStyle='#fff';c.font=`700 ${cs*.5}px ${MONO}`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,gx*cs,gy*cs+cs*.03)};
+  for(const it of items){const d=DEFS[it.type];let w=d.w,h=d.h;if(it.folded&&d.fold){w=d.fold[0];h=d.fold[1]}if(it.rot)[w,h]=[h,w];
+    c.fillStyle='#000';c.fillRect(it.x*cs,it.y*cs,w*cs,h*cs);
+    if(cs>=9){const seq=chars(it.type),long=w>=h;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)txt(seq[(long?yy*w+xx:xx*h+yy)%seq.length],it.x+xx+.5,it.y+yy+.5)}}
+  c.restore();
+}
+function ending(kind){
+  state='end';updateCtx();$('#hud').classList.add('hidden');
+  if(kind!=='done'&&!G.lost.sleep){G.lost.sleep=when();G.life.sleep=0;G.lostOrder.push('sleep')}
+  const A=G.snap0||snap(),B=snap(),s=ST();
+  const a0=areaOf(A.stage),a1=areaOf(B.stage),shrink=Math.round((1-a1/a0)*100);
+  const gu=G.givenUp||[],kept=keptCount(B.sup),kept0=CATS.filter(([k])=>A.sup[k]).length,first=gu.length?gu[0].cat:G.lostOrder[0];
+  const head=kind==='done'?'December week 4 · 엔딩':`${s.month} week ${s.weeks[G.wi]} · 게임 종료`;
+  const sub=kind==='done'?'':kind==='sleep'?' 결국 잠잘 공간마저 잃었습니다.':' 월말 정산에서 잠잘 공간이 없어 생활이 멈췄습니다.';
+  const tilesA=CATS.map(([k,n])=>`<span class="${A.sup[k]?'':'o'}">${n}</span>`).join('');
+  const tilesB=CATS.map(([k,n])=>`<span class="${B.sup[k]&&!G.lost[k]?'':'x'}">${n}</span>`).join('');
+  const names=arr=>arr.map(i=>DEFS[i.type].n);
+  const furnA=names(A.items).map(n=>`<span>${n}</span>`).join('');
+  const furnB=names(B.items).map(n=>`<span>${n}</span>`).join('')+names(B.tray).map(n=>`<span class="o">${n}</span>`).join('');
+  modal(`<div class="end wide"><div class="k">${head}</div>
+    <div class="ratio">${a0}㎡ → ${a1}㎡</div>
+    <div class="q">집은 ${shrink}% 작아졌고, 담아낸 생활은 <b>${kept0}개 → ${kept}개</b>가 되었습니다.${sub}</div>
+    <canvas id="endcv"></canvas>
+    <div class="cmp">
+      <div><h5>처음 집 · ${STAGES[A.stage].month} · ${a0}㎡</h5>
+        <div class="tiles">${tilesA}</div>
+        <div class="cap">가구 ${A.items.length}개</div><div class="chips">${furnA}</div></div>
+      <div><h5>마지막 집 · ${s.month} · ${a1}㎡</h5>
+        <div class="tiles">${tilesB}</div>
+        <div class="cap">남긴 가구 ${B.items.length}개${B.tray.length?` · 상자로 남은 ${B.tray.length}개`:''}</div><div class="chips">${furnB||'<i>없음</i>'}</div></div>
+    </div>
+    <h4>끝까지 담은 생활</h4>
+    <div class="keptlist">${(()=>{const H=G.supHist||[],tot=H.length||1;
+      const rows=CATS.map(([k,n])=>({k,n,wk:H.filter(h=>h[k]).length,end:B.sup[k]&&!G.lost[k],furn:[...B.items,...B.items.flatMap(i=>i.inside||[])].filter(i=>CATOF[i.type]===k).map(i=>DEFS[i.type].n)}));
+      rows.sort((a,b)=>(b.end-a.end)||(b.wk-a.wk));
+      return rows.map(r=>`<div class="${r.end?'':'x'}"><b>${r.n}</b><span class="wk"><i style="width:${r.wk/tot*100}%"></i></span><em>${r.wk}/${tot}주</em><small>${r.end?(r.furn.length?r.furn.join(', '):'빈 바닥으로'):'놓침'}</small></div>`).join('')})()}</div>
+    <h4>포기한 것</h4>
+    <div class="line">${gu.length?`가장 먼저 포기한 생활은 <b>${CATN[first]}</b>입니다 — ${gu[0].when}, ${gu[0].n} 상자를 버렸을 때.`:first?`가장 먼저 놓친 생활은 <b>${CATN[first]}</b>입니다 (${G.lost[first]}).`:'아무것도 버리지 않고 끝까지 버텼습니다.'}</div>
+    <div class="tl">${gu.filter((g,i)=>gu.findIndex(x=>x.cat===g.cat)===i).map((g,i)=>`<div><span>${i+1}. ${g.when}</span>${CATN[g.cat]} <small style="font-weight:500;opacity:.6">— ${g.n}을(를) 버림</small></div>`).join('')}</div>
+    <div class="line" style="margin-top:8px">두고 온 가구: ${G.discarded.length?G.discarded.map(d=>d.n).join(', '):'없음'}<br>
+      합치거나 줄인 가구: ${G.crafted.length?G.crafted.join(', '):'없음'}</div>
+    <div class="bt"><button class="btn" id="toTitle">처음으로</button><button class="btn pri" data-primary>다시 하기</button></div></div>`);
+  // same-scale side by side plans
+  const cv=$('#endcv'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const t0=STAGES[A.stage],span=t0.W+t0.H;
+  const cs=Math.min((r.width/2-24)/(span*.866),(r.height-36)/(span*.5));
+  drawPlan(c,A.stage,A.items,r.width*.27,r.height*.5,cs);
+  drawPlan(c,B.stage,B.items,r.width*.75,r.height*.5,cs);
+  c.fillStyle='#000';c.font=`700 11px ${MONO}`;c.textAlign='center';
+  c.fillText(`${a0}㎡`,r.width*.27,r.height-6);c.fillText(`${a1}㎡`,r.width*.75,r.height-6);
+  c.fillText('→',r.width*.51,r.height*.5);
+  c.font=`400 10px ${MONO}`;c.textAlign='left';c.fillText('같은 축척',4,12);
+  $('#modal [data-primary]').onclick=()=>{closeModal();start()};
+  $('#toTitle').onclick=()=>{closeModal();toTitle()};
+}
+
+/* ---------- crafting ---------- */
+function openCraft(){
+  if(state!=='play')return;
+  state='craft';updateCtx();
+  const cnt={};G.tray.forEach(i=>cnt[i.type]=(cnt[i.type]||0)+1);
+  const rows=RECIPES.map((r,i)=>{
+    const need={};r.in.forEach(t=>need[t]=(need[t]||0)+1);
+    const ok=Object.keys(need).every(t=>(cnt[t]||0)>=need[t]);/* availability hint only */
+    const used={};
+    const slots=r.in.map(t=>{used[t]=(used[t]||0)+1;return `<div class="sl ${(cnt[t]||0)>=used[t]?'':'miss'}" style="background:${COL[t]};color:${TXT(COL[t])}">${DEFS[t].n}</div>`}).join('');
+    const o=DEFS[r.out];
+    return `<div class="rec ${ok?'ok':''}">${slots}<span class="ar">›</span><div class="sl out" style="background:${COL[r.out]};color:${TXT(COL[r.out])}">${o.n}</div>
+      <div class="info"><b>${r.tag}</b>${Object.keys(o.f).map(k=>FN[k]+(o.f[k]>1?o.f[k]:'')).join('·')} · ${o.w*o.h*.25}㎡${o.fold?` (접으면 ${o.fold[0]*o.fold[1]*.25}㎡)`:''}<br>${r.d}</div>
+      </div>`}).join('');
+  modal(`<div class="panel"><h3>조합표 · 겸용 / 축소</h3>
+    <div class="sub">현관 밖 효율화 작업대에 가구 상자를 들고 가서 올리면 만들 수 있습니다. 진하게 보이는 조합은 지금 상자로 만들 수 있는 것입니다. 바꾼 가구는 되돌릴 수 없습니다.</div>${rows}
+    <button class="btn close" data-close>닫기 (Esc / C)</button></div>`);
+  $('#modal [data-close]').onclick=()=>{closeModal();state='play'};
+}
+function openPause(){
+  if(state!=='play')return;state='pause';updateCtx();
+  modal(`<div class="card"><h3>Paused</h3><div class="sub">${ST().month} week ${ST().weeks[G.wi]} · 타이머가 멈췄어요</div>
+    <div class="t">일시정지</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px">
+    <button class="btn pri" data-primary data-close>계속하기</button><button class="btn" id="pRestart">처음부터 다시</button><button class="btn" id="pTitle">타이틀로</button></div></div>`);
+  $('#modal [data-primary]').onclick=()=>{closeModal();state='play';updateCtx()};
+  $('#pRestart').onclick=()=>{closeModal();start()};
+  $('#pTitle').onclick=()=>{closeModal();toTitle()};
+}
+function openHelp(){
+  if(state!=='play')return;state='help';updateCtx();
+  modal(`<div id="help"><div class="panel"><h3>조작법</h3><ul>
+    <li><b>방향키 / WASD</b>이동 (가구는 바라보는 쪽 앞에 놓입니다)</li><li><b>Space / E</b>앞에 있는 가구 들기 · 놓기</li><li><b>R</b>들고 있는 가구 회전</li>
+    <li><b>F</b>접이식 가구 접기 · 펼치기</li><li><b>입구에서 ←</b>현관 밖으로 나가기: 상자가 쌓여 있는 곳</li><li><b>밖에서 Space</b>상자 꺼내 들기 · 들고 있는 가구를 상자로 내려놓기</li>
+    <li><b>효율화 작업대</b>가구를 들고 작업대 앞에서 Space로 올리기 (2칸) → 조합이 맞으면 빈손으로 Space를 눌러 완성품 들기 · C 조합표</li><li><b>Backspace</b>들고 있는 가구 버리기</li><li><b>Esc</b>들기 취소</li><li><b>Enter</b>다음 주</li><li><b>창 안에서</b>방향키로 고르고 Space로 확인</li></ul>
+    <div class="sub" style="margin-top:12px">· 가구 옆에 다가갈 수 있는 빈 칸이 있어야 그 가구를 쓸 수 있습니다. 쓸 수 없는 가구는 붉게 표시됩니다.<br>· 접힌 가구도 펼칠 자리만 있으면 평소 생활에는 쓸 수 있습니다. 이벤트 때는 펼쳐 두어야 합니다.<br>· 생활 게이지가 0이 되면 그 생활은 영영 사라집니다. 수면을 잃으면 게임이 끝납니다.</div>
+    <button class="btn close" data-close>닫기</button></div></div>`);
+  $('#modal [data-close]').onclick=()=>{closeModal();state='play'};
+}
+
+/* ---------- flow ---------- */
+function start(){newGame();$('#title').classList.add('hidden');$('#hud').classList.add('hidden');showNextWeek()}
+function toTitle(){titleSel=0;$('#playBtn')&&$('#playBtn').classList.add('sel');$('#quitBtn')&&$('#quitBtn').classList.remove('sel');state='title';newGame();$('#hud').classList.add('hidden');$('#title').classList.remove('hidden')}
+$('#playBtn').onclick=start;$('#playBtn').classList.add('sel');
+$('#quitBtn').onclick=()=>{
+  $('#title').innerHTML='<div class="in" style="text-align:center;margin:0"><h1 style="font-size:28px;font-weight:800;margin-bottom:16px">플레이해 주셔서 감사합니다</h1><p>창을 닫아도 됩니다.</p><div class="keys">새로고침하면 다시 시작합니다</div></div>';
+  try{window.close()}catch(e){}
+};
+
+addEventListener('resize',()=>{layout();updateCtx()});
+layout();newGame();
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
