@@ -18,6 +18,7 @@ canvas{position:fixed;inset:0;display:block}
 button{font-family:inherit;cursor:default;border:none}
 .hidden{display:none!important}
 #hud,#modal,#title,#trans,#ctx,canvas{pointer-events:none}
+#modal .end,#modal .end button{pointer-events:auto}#modal .end button{cursor:pointer}
 .lbl{font-family:var(--m);font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--o)}
 #hud>div{position:fixed}
 .pnl{background:var(--bg);border:2px solid var(--b)}
@@ -657,7 +658,7 @@ function yardCtx(){
 let modalSel=-1,titleSel=0;const WEEK_SEC=90;
 const NAVK=['arrowup','arrowdown','arrowleft','arrowright',' ','enter','spacebar','tab','backspace'];
 function navButtons(root){return [...root.querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent!==null)}
-function setSel(list,i){list.forEach((b,j)=>b.classList.toggle('sel',j===i));if(list[i])list[i].scrollIntoView({block:'nearest'})}
+function setSel(list,i){list.forEach((b,j)=>b.classList.toggle('sel',j===i));if(list[i]&&state!=='end')list[i].scrollIntoView({block:'nearest'})}
 function listNav(root,k,e,getI,setI,defI){
   const list=navButtons(root);if(!list.length)return;
   let i=getI();if(i<0||i>=list.length)i=defI(list);
@@ -673,6 +674,9 @@ addEventListener('keydown',e=>{
   if(state==='title'){if(!$('#playBtn'))return;listNav($('#title'),k,e,()=>titleSel,v=>titleSel=v<0?titleSel:v,()=>0);return}
   if(state==='scene'){if((k===' '||k==='enter')&&!e.repeat&&sceneEnd)sceneEnd();return}
   if(!$('#trans').classList.contains('hidden')){if((k===' '||k==='enter')&&!e.repeat)$('#trans').click();return}
+  if(state==='end'){const en=$('#modal .end');
+    if(en&&(k==='arrowup'||k==='arrowdown')){en.scrollBy({top:k==='arrowdown'?160:-160,behavior:'smooth'});return}
+    if(en&&(k==='pagedown'||k==='pageup')){e.preventDefault();en.scrollBy({top:(k==='pagedown'?1:-1)*en.clientHeight*.85,behavior:'smooth'});return}}
   if(state!=='play'){
     if((k==='escape'||k==='c'&&$('#modal .panel .rec'))&&$('#modal [data-close]')){$('#modal [data-close]').click();return}
     listNav($('#modal'),k,e,()=>modalSel,v=>modalSel=v,l=>Math.max(0,l.findIndex(b=>b.hasAttribute('data-primary'))));return}
@@ -1168,7 +1172,7 @@ function ending(kind){
     <div class="tl">${gu.filter((g,i)=>gu.findIndex(x=>x.cat===g.cat)===i).map((g,i)=>`<div><span>${i+1}. ${g.when}</span>${CATN[g.cat]} <small style="font-weight:500;opacity:.6">— ${g.n}을(를) 버림</small></div>`).join('')}</div>
     <div class="line" style="margin-top:8px">두고 온 가구: ${G.discarded.length?G.discarded.map(d=>d.n).join(', '):'없음'}<br>
       합치거나 줄인 가구: ${G.crafted.length?G.crafted.join(', '):'없음'}</div>
-    <div class="bt"><button class="btn" id="toTitle">처음으로</button><button class="btn pri" data-primary>다시 하기</button></div></div>`);
+    <div class="bt"><button class="btn" id="toTitle">처음으로</button><button class="btn pri" data-primary>다시 하기</button></div><div style="font-family:var(--m);font-size:10.5px;margin-top:10px;opacity:.6">↑↓ 스크롤 · ←→ 선택 · Space 확인 · 클릭 가능</div></div>`);
   // same-scale side by side plans
   const cv=$('#endcv'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
   cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
@@ -1182,6 +1186,7 @@ function ending(kind){
   c.font=`400 10px ${MONO}`;c.textAlign='left';c.fillText('같은 축척',4,12);
   $('#modal [data-primary]').onclick=()=>{closeModal();start()};
   $('#toTitle').onclick=()=>{closeModal();toTitle()};
+  setTimeout(()=>{const e=$('#modal .end');if(e)e.scrollTop=0},80);
 }
 
 /* ---------- crafting ---------- */
